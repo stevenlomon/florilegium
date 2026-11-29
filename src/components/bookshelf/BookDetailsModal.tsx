@@ -231,6 +231,10 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags }:
                     <span className="font-sans text-[10px] font-bold uppercase tracking-widest text-[#424B2E] bg-[#EFEBE1]/50 px-3 py-1.5 rounded border border-[#E5E0D8]">
                       Currently Reading
                     </span>
+                  ) : Number(book.status_id) === 5 ? (
+                    <span className="font-sans text-[10px] font-bold uppercase tracking-widest text-[#424B2E] bg-[#EFEBE1]/50 px-3 py-1.5 rounded border border-[#E5E0D8]">
+                      On Hold
+                    </span>
                   ) : (
                     <StatusDropdown currentStatusId={book.status_id} onStatusChange={handleStatusUpdate} />
                   )}
