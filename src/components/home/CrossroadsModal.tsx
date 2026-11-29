@@ -8,10 +8,11 @@ interface CrossroadsModalProps {
   bookTitle: string;
   trackId: number;
   isHorizonBook: boolean;
+  currentPage: number; // currentPage is now needed as a prop to determine "Is this a Journey not yet started or a mid-Journey step away?"
   onClose: () => void;
 }
 
-export default function CrossroadsModal({ bookTitle, trackId, isHorizonBook, onClose }: CrossroadsModalProps) {
+export default function CrossroadsModal({ bookTitle, trackId, isHorizonBook, currentPage, onClose }: CrossroadsModalProps) {
   const [isShelving, setIsShelving] = useState<number | null>(null);
   const [steppingAwayNotes, setSteppingAwayNotes] = useState('');
 
@@ -110,16 +111,16 @@ export default function CrossroadsModal({ bookTitle, trackId, isHorizonBook, onC
         <div className="flex flex-col gap-4 w-full">
           {/* Option A: Intend to Read */}
           <button
-            onClick={() => handleUnassign(1)}
+            onClick={() => handleUnassign(currentPage > 0 ? 5 : 1)} // If currentPage is > 0, it's 'On Hold'. Otherwise, it's back to 'Intend to Read'
             disabled={isShelving !== null}
             className={`flex flex-col items-center justify-center p-4 rounded-md border-2 transition-all duration-300
-              ${isShelving === 1 
-                ? 'bg-[#EFEBE1] border-[#424B2E]/50 cursor-wait' 
+              ${isShelving === 1 || isShelving === 5
+                ? 'bg-[#EFEBE1] border-[#424B2E]/50 cursor-wait'
                 : 'bg-white border-[#E5E0D8] hover:border-[#424B2E]/50 hover:bg-[#EFEBE1]/50'
               } disabled:opacity-70`}
           >
             <span className="font-sans text-sm font-bold tracking-widest text-[#424B2E] uppercase mb-1">
-              {isShelving === 1 ? "Shelving..." : "Back on the Shelf"}
+              {isShelving === 1 || isShelving === 5 ? "Shelving..." : "Back on the Shelf"}
             </span>
             <span className="font-serif text-xs text-[#5C613E] italic">
               Return to &quot;Intend to Read&quot; for later
