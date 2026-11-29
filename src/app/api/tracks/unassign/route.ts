@@ -59,8 +59,9 @@ export async function PATCH(req: Request) {
 
       // For this MVP version, the user is asked if they want to put it back as "Intend to Read" (1) or "Dropped" (4)
       // Post MVP, I want to integrate a choice in User Settings to set a default so that they don't have to choose every time
-      if (!target_status_id || (target_status_id !== 1 && target_status_id !== 4)) {
-        return NextResponse.json({ error: "Valid target_status_id (1 or 4) is required for Slot 1" }, { status: 400 });
+      // NEW: Validation edited to now also accept the new 5th status!
+      if (!target_status_id || (target_status_id !== 1 && target_status_id !== 4 && target_status_id !== 5)) {
+        return NextResponse.json({ error: "Valid target_status_id (1, 4, or 5) is required for Slot 1" }, { status: 400 });
       }
 
       // Once again we grab a dedicated client from the pool for the transaction
@@ -118,7 +119,8 @@ export async function PATCH(req: Request) {
             'UPDATE "Reading_Journey" SET finished_at = NOW() WHERE id = $1',
             [journeyId]
           );
-        } else if (target_status_id === 1 && currentPage === 0 && !stepping_away_notes) {
+          // NEW: We now clean up empty journeys for both status 1 and 5
+        } else if ((target_status_id === 1 || target_status_id === 5) && currentPage === 0 && !stepping_away_notes) {
           await client.query('DELETE FROM "Reading_Log_Post" WHERE reading_journey_id = $1', [journeyId]);
           await client.query('DELETE FROM "Reading_Journey" WHERE id = $1', [journeyId]);
         }

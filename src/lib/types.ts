@@ -59,7 +59,7 @@ export interface BookshelfItem {
   recommendation_context: Recommendation[];
   review: string | null;
   journeys: ReadingJourney[];
-  has_shelved_journey?: boolean;
+  has_shelved_journey?: boolean; // Part of the fallback query. Not needed but kept as fallback!
   stored_current_page?: number;
   custom_page_count?: number | null;
   added_at: string;

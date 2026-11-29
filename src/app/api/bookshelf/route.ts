@@ -27,7 +27,7 @@ export async function GET() {
           EXISTS (
             SELECT 1 FROM "Reading_Journey" rj
             WHERE rj.bookshelf_item_id = bi.id AND rj.finished_at IS NULL
-          ) AS has_shelved_journey,
+          ) AS has_shelved_journey, -- This subquery is not needed now but kept as a fallback!
           (
             SELECT rj.current_page FROM "Reading_Journey" rj
             WHERE rj.bookshelf_item_id = bi.id

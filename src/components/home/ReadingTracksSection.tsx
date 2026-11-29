@@ -50,7 +50,7 @@ export default function ReadingTracksSection({ initialTrackMetadata, initialTrac
     isHorizonBook: boolean, // Added for the special Horizon celebration message!
     promotion: { upNextBookTitle: string | null; trackName: string; finishedJourneyId: string }
   } | null>(null); // Updated to match the new payload
-  const [crossroadsPayload, setCrossroadsPayload] = useState<{ trackId: number, bookTitle: string, isHorizonBook: boolean } | null>(null); // Simple isHorizonBook boolean for special messages
+  const [crossroadsPayload, setCrossroadsPayload] = useState<{ trackId: number, bookTitle: string, isHorizonBook: boolean, currentPage: number } | null>(null); // Simple isHorizonBook boolean for special messages
 
   // Inline editing state variables
   const [localTracks, setLocalTracks] = useState(initialTrackMetadata); // Elevating TRACKS to state so we can mutate it locally!
@@ -353,7 +353,7 @@ export default function ReadingTracksSection({ initialTrackMetadata, initialTrac
                         onShelveBook={(e) => { //onFinishBook and onShelveBook differ in the sense that shelving doesn't immediately talk to the database. It simply delegates the database transaction to the modal rather than firing immediately. Until later when we introduce the default behavior in User Settings!
                           e.preventDefault();
                           e.stopPropagation(); // onFisnishBook also uses `e.stopPropagation();` but it lives in `handleFinishBook`!
-                          setCrossroadsPayload({ trackId: track.id, bookTitle: assignedBook.title, isHorizonBook: assignedBook.horizon_slot !== null });
+                          setCrossroadsPayload({ trackId: track.id, bookTitle: assignedBook.title, isHorizonBook: assignedBook.horizon_slot !== null, currentPage: assignedBook.current_page ?? 0 });
                         }}
                         isFinishing={isFinishingId === assignedBook.bookshelf_item_id}
                       />
@@ -506,6 +506,7 @@ export default function ReadingTracksSection({ initialTrackMetadata, initialTrac
           bookTitle={crossroadsPayload.bookTitle}
           trackId={crossroadsPayload.trackId}
           isHorizonBook={crossroadsPayload.isHorizonBook}
+          currentPage={crossroadsPayload.currentPage}
           onClose={() => setCrossroadsPayload(null)}
         />
       )}
