@@ -295,7 +295,7 @@ export default function ReadingTracksModal({ isOpen, onClose, targetSlot, onSucc
                           onClick={() => {
                             if (targetSlot?.slotId === 1) {
                               setStagedBook({ data: book, source: 'UserBookshelf' });
-                              if ((book.status_id === 5 || (book.status_id === 1 && book.has_shelved_journey)) && book.stored_current_page && book.stored_current_page > 0) {
+                              if ((Number(book.status_id) === 5 || (Number(book.status_id) === 1 && book.has_shelved_journey)) && book.stored_current_page && book.stored_current_page > 0) {
                                 setInitialCurrentPage(String(book.stored_current_page));
                               }
                               if (book.custom_page_count && book.custom_page_count > 0) {
@@ -308,7 +308,7 @@ export default function ReadingTracksModal({ isOpen, onClose, targetSlot, onSucc
                           className="w-full text-left p-4 rounded-md transition-colors hover:bg-[#EFEBE1]/60 flex flex-col group"
                         >
                           <span className="text-[#2C302E] font-heading font-normal text-xl leading-tight group-hover:text-[#424B2E]">{book.title}</span>
-                          <span className="text-[#5C613E] font-sans text-xs mt-1">{book.author.split(';')[0].trim()} {book.status_id === 2 && <span className="text-[#424B2E] font-medium ml-2">• Currently Reading</span>}</span>
+                          <span className="text-[#5C613E] font-sans text-xs mt-1">{book.author.split(';')[0].trim()} {Number(book.status_id) === 2 && <span className="text-[#424B2E] font-medium ml-2">• Currently Reading</span>}{Number(book.status_id) === 5 && <span className="text-[#424B2E] font-medium ml-2">• On Hold</span>}</span>
                         </button>
                       </li>
                     ))}
