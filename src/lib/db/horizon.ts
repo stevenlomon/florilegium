@@ -39,7 +39,7 @@ export async function getHorizonBooks() {
         FROM "Bookshelf_Item" bi
         JOIN "Book" b ON bi.book_id = b.id
         WHERE bi.user_id = $1 
-          AND bi.status_id IN (1, 2) 
+          AND bi.status_id IN (1, 2, 5) -- Check for the new 5th status too!
           AND bi.horizon_slot IS NOT NULL
         ORDER BY bi.added_at DESC
       `,
