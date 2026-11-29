@@ -7,6 +7,7 @@ const STATUS_LABELS: Record<number, string> = {
   2: 'Currently Reading',
   3: 'Read',
   4: 'Dropped',
+  5: 'On Hold',
 };
 
 // Helper function to handle comma, quotes and newlines in reviews and titles so that the CSV doesn't break in Excel
