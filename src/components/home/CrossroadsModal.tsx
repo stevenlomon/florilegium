@@ -120,10 +120,10 @@ export default function CrossroadsModal({ bookTitle, trackId, isHorizonBook, cur
               } disabled:opacity-70`}
           >
             <span className="font-sans text-sm font-bold tracking-widest text-[#424B2E] uppercase mb-1">
-              {isShelving === 1 || isShelving === 5 ? "Shelving..." : "Back on the Shelf"}
+              {isShelving === 1 || isShelving === 5 ? "Shelving..." : currentPage > 0 ? "Put on Hold" : "Back on the Shelf"}
             </span>
             <span className="font-serif text-xs text-[#5C613E] italic">
-              Return to &quot;Intend to Read&quot; for later
+              {currentPage > 0 ? "Pause this journey and come back later" : "Return to “Intend to Read” for later"}
             </span>
           </button>
 
