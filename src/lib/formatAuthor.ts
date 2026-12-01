@@ -29,6 +29,8 @@ export function formatAuthorName(name: string): string {
   const parts = cleaned.split(/\s+/);
   if (parts.length === 1) return cleaned;
 
+  if (parts.some(p => p.toLowerCase() === 'of')) return cleaned;
+
   for (let i = 1; i < parts.length - 1; i++) {
     const lower = parts[i].toLowerCase();
     if (SURNAME_PARTICLES.includes(lower)) {
