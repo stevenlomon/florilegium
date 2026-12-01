@@ -84,7 +84,7 @@ export async function getReadingTracks() {
         b.page_count_exact,
         bi.id AS bookshelf_item_id,
         bi.custom_page_count,
-        NULL AS current_page, -- Required! Both sides of a UNION ALL needs to have the exact same mathching numbers of columns
+        (SELECT rj.current_page FROM "Reading_Journey" rj WHERE rj.bookshelf_item_id = bi.id AND rj.finished_at IS NULL ORDER BY rj.iteration DESC LIMIT 1) AS current_page, -- Now not hard coded to NULL but dynamic to check if there is an active Journey on hold
         bi.horizon_slot
       FROM "Reading_Track" rt
       JOIN "Bookshelf_Item" bi ON rt.follow_up_book_id = bi.id
