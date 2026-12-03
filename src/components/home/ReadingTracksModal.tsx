@@ -19,9 +19,10 @@ interface ReadingTracksModalProps {
     preStagedBook?: { data: BookshelfItem | Book | TrackBook, source: 'UserBookshelf' | 'OpenLibrary' }
   } | null; // Straight from the Section component, now updated with the title too; not just a simple number anymore haha!
   onSuccess: () => void;
+  assignedTrackBookIds: Record<string, string>;
 }
 
-export default function ReadingTracksModal({ isOpen, onClose, targetSlot, onSuccess }: ReadingTracksModalProps) {
+export default function ReadingTracksModal({ isOpen, onClose, targetSlot, onSuccess, assignedTrackBookIds }: ReadingTracksModalProps) {
   const [isAssigning, setIsAssigning] = useState(false);
 
   // We're gonna have a 2-step modal for assigning a book as Currently Reading in one of the Reading Tracks! stagedBook holds the book 
@@ -57,7 +58,12 @@ export default function ReadingTracksModal({ isOpen, onClose, targetSlot, onSucc
   const filteredBookshelf = bookshelfItems.filter(book =>
     book.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
     book.author.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  ).sort((a, b) => { // Just like the Horizon UI, we sort unassignable items to the bottom
+    const aAssigned = a.bookshelf_item_id in assignedTrackBookIds;
+    const bAssigned = b.bookshelf_item_id in assignedTrackBookIds;
+    if (aAssigned === bAssigned) return 0;
+    return aAssigned ? 1 : -1;
+  });
 
   // Updated: We now accept an optional finalPageCount
   // Update #2: We now accept an optional initialCurrentPage!
@@ -289,29 +295,35 @@ export default function ReadingTracksModal({ isOpen, onClose, targetSlot, onSucc
                 <div className="mb-4">
                   <h3 className="px-4 py-3 font-sans text-[10px] font-bold uppercase tracking-[0.2em] text-[#5C613E]">Your Bookshelf</h3>
                   <ul className="flex flex-col gap-1">
-                    {filteredBookshelf.map((book: BookshelfItem) => (
-                      <li key={book.bookshelf_item_id}>
-                        <button
-                          onClick={() => {
-                            if (targetSlot?.slotId === 1) {
-                              setStagedBook({ data: book, source: 'UserBookshelf' });
-                              if ((Number(book.status_id) === 5 || (Number(book.status_id) === 1 && book.has_shelved_journey)) && book.stored_current_page && book.stored_current_page > 0) {
-                                setInitialCurrentPage(String(book.stored_current_page));
+                    {filteredBookshelf.map((book: BookshelfItem) => {
+                      const alreadyInTrack = book.bookshelf_item_id in assignedTrackBookIds;
+                      const trackName = assignedTrackBookIds[book.bookshelf_item_id];
+                      return (
+                        <li key={book.bookshelf_item_id}>
+                          <button
+                            onClick={() => {
+                              if (alreadyInTrack) return;
+                              if (targetSlot?.slotId === 1) {
+                                setStagedBook({ data: book, source: 'UserBookshelf' });
+                                if ((Number(book.status_id) === 5 || (Number(book.status_id) === 1 && book.has_shelved_journey)) && book.stored_current_page && book.stored_current_page > 0) {
+                                  setInitialCurrentPage(String(book.stored_current_page));
+                                }
+                                if (book.custom_page_count && book.custom_page_count > 0) {
+                                  setCustomPageCount(String(book.custom_page_count));
+                                }
+                              } else {
+                                handleAssignBook(book, 'UserBookshelf');
                               }
-                              if (book.custom_page_count && book.custom_page_count > 0) {
-                                setCustomPageCount(String(book.custom_page_count));
-                              }
-                            } else {
-                              handleAssignBook(book, 'UserBookshelf');
-                            }
-                          }}
-                          className="w-full text-left p-4 rounded-md transition-colors hover:bg-[#EFEBE1]/60 flex flex-col group"
-                        >
-                          <span className="text-[#2C302E] font-heading font-normal text-xl leading-tight group-hover:text-[#424B2E]">{book.title}</span>
-                          <span className="text-[#5C613E] font-sans text-xs mt-1">{book.author.split(';')[0].trim()} {Number(book.status_id) === 2 && <span className="text-[#424B2E] font-medium ml-2">• Currently Reading</span>}{Number(book.status_id) === 5 && <span className="text-[#424B2E] font-medium ml-2">• On Hold</span>}</span>
-                        </button>
-                      </li>
-                    ))}
+                            }}
+                            disabled={alreadyInTrack}
+                            className={`w-full text-left p-4 rounded-md transition-colors flex flex-col group ${alreadyInTrack ? 'opacity-50 cursor-not-allowed' : 'hover:bg-[#EFEBE1]/60'}`}
+                          >
+                            <span className={`font-heading font-normal text-xl leading-tight ${alreadyInTrack ? 'text-[#5C613E]' : 'text-[#2C302E] group-hover:text-[#424B2E]'}`}>{book.title}</span>
+                            <span className="text-[#5C613E] font-sans text-xs mt-1">{book.author.split(';')[0].trim()} {alreadyInTrack && <span className="text-[#424B2E] font-medium ml-2">• Already assigned in {trackName}</span>}{Number(book.status_id) === 2 && <span className="text-[#424B2E] font-medium ml-2">• Currently Reading</span>}{Number(book.status_id) === 5 && <span className="text-[#424B2E] font-medium ml-2">• On Hold</span>}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               )}

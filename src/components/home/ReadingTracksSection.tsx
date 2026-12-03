@@ -490,6 +490,11 @@ export default function ReadingTracksSection({ initialTrackMetadata, initialTrac
         onClose={() => setActiveModalContext(null)}
         targetSlot={activeModalContext}
         onSuccess={refreshReadingTracks}
+
+        // We now also pass the new assignedTrackBookIds prop. 
+        assignedTrackBookIds={Object.fromEntries(
+          trackBooks.map(b => [b.bookshelf_item_id, localTracks.find(t => t.id === b.track_id)?.title || 'a Track']) // Use "Already assigned in a Track" as a fallback in case of crashing
+        )}
       />
 
       {celebrationPayload && (

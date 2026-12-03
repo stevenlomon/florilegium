@@ -32,7 +32,12 @@ export default function HorizonModal({ isOpen, onClose, targetSlot, onSuccess }:
   const filteredBookshelf = bookshelfBooks.filter(book =>
     book.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
     book.author.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  ).sort((a, b) => { // Now sorted so that assignable items are at the top, unassignable items with exaplanations are at the bottom
+    const aUnassignable = a.horizon_slot !== null || Number(a.status_id) === 3 || Number(a.status_id) === 4;
+    const bUnassignable = b.horizon_slot !== null || Number(b.status_id) === 3 || Number(b.status_id) === 4;
+    if (aUnassignable === bUnassignable) return 0;
+    return aUnassignable ? 1 : -1;
+  });
 
   const handleAssignBook = async (book: BookshelfItem | Book, source: 'UserBookshelf' | 'OpenLibrary') => {
     if (!targetSlot) return;
@@ -167,17 +172,24 @@ export default function HorizonModal({ isOpen, onClose, targetSlot, onSuccess }:
             <div className="mb-4">
               <h3 className="px-4 py-3 font-sans text-[10px] font-bold uppercase tracking-[0.2em] text-[#5C613E]">Your Bookshelf</h3>
               <ul className="flex flex-col gap-1">
-                {filteredBookshelf.map((book: BookshelfItem) => (
-                  <li key={book.bookshelf_item_id}>
-                    <button
-                      onClick={() => handleAssignBook(book, 'UserBookshelf')}
-                      className="w-full text-left p-4 rounded-md transition-colors hover:bg-[#EFEBE1]/60 flex flex-col group"
-                    >
-                      <span className="text-[#2C302E] font-heading font-normal text-xl leading-tight group-hover:text-[#424B2E]">{book.title}</span>
-                      <span className="text-[#5C613E] font-sans text-xs mt-1">{book.author.split(';')[0].trim()} {Number(book.status_id) === 2 && <span className="text-[#424B2E] font-medium ml-2">• Currently Reading</span>}{Number(book.status_id) === 5 && <span className="text-[#424B2E] font-medium ml-2">• On Hold</span>}</span>
-                    </button>
-                  </li>
-                ))}
+                {filteredBookshelf.map((book: BookshelfItem) => {
+                  const alreadyInHorizon = book.horizon_slot !== null;
+                  const isRead = Number(book.status_id) === 3;
+                  const isDropped = Number(book.status_id) === 4;
+                  const isUnassignable = alreadyInHorizon || isRead || isDropped;
+                  return (
+                    <li key={book.bookshelf_item_id}>
+                      <button
+                        onClick={() => !isUnassignable && handleAssignBook(book, 'UserBookshelf')}
+                        disabled={isUnassignable}
+                        className={`w-full text-left p-4 rounded-md transition-colors flex flex-col group ${isUnassignable ? 'opacity-50 cursor-not-allowed' : 'hover:bg-[#EFEBE1]/60'}`}
+                      >
+                        <span className={`font-heading font-normal text-xl leading-tight ${isUnassignable ? 'text-[#5C613E]' : 'text-[#2C302E] group-hover:text-[#424B2E]'}`}>{book.title}</span>
+                        <span className="text-[#5C613E] font-sans text-xs mt-1">{book.author.split(';')[0].trim()} {alreadyInHorizon && <span className="text-[#424B2E] font-medium ml-2">• Already in Horizon Slot {book.horizon_slot}</span>}{isRead && <span className="text-[#424B2E] font-medium ml-2">• You&apos;ve already read this!</span>}{isDropped && <span className="text-[#424B2E] font-medium ml-2">• Move to Intend to Read before assigning</span>}{Number(book.status_id) === 2 && <span className="text-[#424B2E] font-medium ml-2">• Currently Reading</span>}{Number(book.status_id) === 5 && <span className="text-[#424B2E] font-medium ml-2">• On Hold</span>}</span>
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           )}
