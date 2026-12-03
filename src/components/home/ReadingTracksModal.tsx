@@ -319,7 +319,7 @@ export default function ReadingTracksModal({ isOpen, onClose, targetSlot, onSucc
                             className={`w-full text-left p-4 rounded-md transition-colors flex flex-col group ${alreadyInTrack ? 'opacity-50 cursor-not-allowed' : 'hover:bg-[#EFEBE1]/60'}`}
                           >
                             <span className={`font-heading font-normal text-xl leading-tight ${alreadyInTrack ? 'text-[#5C613E]' : 'text-[#2C302E] group-hover:text-[#424B2E]'}`}>{book.title}</span>
-                            <span className="text-[#5C613E] font-sans text-xs mt-1">{book.author.split(';')[0].trim()} {alreadyInTrack && <span className="text-[#424B2E] font-medium ml-2">• Already assigned in {trackName}</span>}{Number(book.status_id) === 2 && <span className="text-[#424B2E] font-medium ml-2">• Currently Reading</span>}{Number(book.status_id) === 5 && <span className="text-[#424B2E] font-medium ml-2">• On Hold</span>}</span>
+                            <span className="text-[#5C613E] font-sans text-xs mt-1">{book.author.split(';')[0].trim()} {alreadyInTrack && <span className="text-[#424B2E] font-medium ml-2">• Already assigned in {trackName}</span>}{Number(book.status_id) === 2 && <span className="text-[#424B2E] font-medium ml-2">• Currently Reading</span>}{Number(book.status_id) === 3 && <span className="text-[#424B2E] font-medium ml-2">• Read</span>}{Number(book.status_id) === 4 && <span className="text-[#424B2E] font-medium ml-2">• Dropped</span>}{Number(book.status_id) === 5 && <span className="text-[#424B2E] font-medium ml-2">• On Hold</span>}</span>
                           </button>
                         </li>
                       );
