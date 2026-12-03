@@ -54,6 +54,9 @@ const WAX_ROTATIONS = [
   "rotate-2",
 ] as const;
 
+// NEW: Helper function for sorting titles under the hood. "The Great Gatsby" will sort as "Great Gatsby, The" under G but still show visually in the Bookshelf as "The Great Gatsby"!
+const sortTitle = (title: string) => title.replace(/^(The|An|A)\s+/i, '');
+
 // Helper to extract the absolute newest finished_at date from a book's journeys
 const getLatestFinishedAt = (book: BookshelfItem): number | null => {
   // Important gatekeeper! If the book isn't explicitly marked as "Read" (status 3), 
@@ -201,8 +204,8 @@ export default function BookshelfClient({ initialBooks, allUserTags }: Bookshelf
         return aTime - bTime;
       }
 
-      case 'title-asc': return a.title.localeCompare(b.title);
-      case 'title-desc': return b.title.localeCompare(a.title);
+      case 'title-asc': return sortTitle(a.title).localeCompare(sortTitle(b.title));
+      case 'title-desc': return sortTitle(b.title).localeCompare(sortTitle(a.title));
       case 'author-asc': return a.author.localeCompare(b.author);
       case 'author-desc': return b.author.localeCompare(a.author);
       case 'rating-desc': return (b.user_rating ?? 0) - (a.user_rating ?? 0);
