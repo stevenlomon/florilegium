@@ -237,6 +237,7 @@ export default function ReadingTracksModal({ isOpen, onClose, targetSlot, onSucc
   const isBookshelfBook = stagedBook?.source === 'UserBookshelf';
   const stagedStatus = isBookshelfBook ? Number((stagedBook.data as BookshelfItem).status_id) : null;
   const stagedHasShelvedJourney = isBookshelfBook ? (stagedBook.data as BookshelfItem).has_shelved_journey : false;
+  const isReadBook = stagedStatus === 3;
   const isDroppedBook = stagedStatus === 4;
   const isShelvedBook = stagedStatus === 5 || (stagedStatus === 1 && stagedHasShelvedJourney); // The new 5th status is the main signal but the old code is kept as fallback in case our db migration missed anything!
 
@@ -392,7 +393,9 @@ export default function ReadingTracksModal({ isOpen, onClose, targetSlot, onSucc
                     ? <>Giving {stagedBook.data.title} a second chance</>
                     : isShelvedBook
                       ? <>Picking {stagedBook.data.title} back up again</>
-                      : <>Starting {stagedBook.data.title}</>
+                      : isReadBook
+                        ? <>Starting {stagedBook.data.title} again</>
+                        : <>Starting {stagedBook.data.title}</>
                   }
                 </h2>
                 <p className="text-[#5C613E] text-sm">
@@ -425,7 +428,9 @@ export default function ReadingTracksModal({ isOpen, onClose, targetSlot, onSucc
                   ? 'Pick up where you left off, or start fresh.'
                   : isShelvedBook
                     ? 'Your progress has been preserved. Adjust if needed.'
-                    : 'Set up progress tracking for your edition.'
+                    : isReadBook
+                      ? 'Set up progress tracking for your re-read.'
+                      : 'Set up progress tracking for your edition.'
                 }
               </p>
 
@@ -508,7 +513,7 @@ export default function ReadingTracksModal({ isOpen, onClose, targetSlot, onSucc
               >
                 {isAssigning
                   ? (isDroppedBook ? "Rekindling..." : "Starting...")
-                  : (isDroppedBook ? "Rekindle Journey" : isShelvedBook ? "Resume Reading" : "Start Reading")
+                  : (isDroppedBook ? "Rekindle Journey" : isShelvedBook ? "Resume Reading" : isReadBook ? "Start Re-read" : "Start Reading")
                 }
               </button>
             </div>
