@@ -169,15 +169,18 @@ export default function HorizonModal({ isOpen, onClose, targetSlot, onSuccess }:
               <ul className="flex flex-col gap-1">
                 {filteredBookshelf.map((book: BookshelfItem) => {
                   const alreadyInHorizon = book.horizon_slot !== null;
+                  const isRead = Number(book.status_id) === 3;
+                  const isDropped = Number(book.status_id) === 4;
+                  const isUnassignable = alreadyInHorizon || isRead || isDropped;
                   return (
                     <li key={book.bookshelf_item_id}>
                       <button
-                        onClick={() => !alreadyInHorizon && handleAssignBook(book, 'UserBookshelf')}
-                        disabled={alreadyInHorizon}
-                        className={`w-full text-left p-4 rounded-md transition-colors flex flex-col group ${alreadyInHorizon ? 'opacity-50 cursor-not-allowed' : 'hover:bg-[#EFEBE1]/60'}`}
+                        onClick={() => !isUnassignable && handleAssignBook(book, 'UserBookshelf')}
+                        disabled={isUnassignable}
+                        className={`w-full text-left p-4 rounded-md transition-colors flex flex-col group ${isUnassignable ? 'opacity-50 cursor-not-allowed' : 'hover:bg-[#EFEBE1]/60'}`}
                       >
-                        <span className={`font-heading font-normal text-xl leading-tight ${alreadyInHorizon ? 'text-[#5C613E]' : 'text-[#2C302E] group-hover:text-[#424B2E]'}`}>{book.title}</span>
-                        <span className="text-[#5C613E] font-sans text-xs mt-1">{book.author.split(';')[0].trim()} {alreadyInHorizon && <span className="text-[#424B2E] font-medium ml-2">• Already in Horizon Slot {book.horizon_slot}</span>}{Number(book.status_id) === 2 && <span className="text-[#424B2E] font-medium ml-2">• Currently Reading</span>}{Number(book.status_id) === 5 && <span className="text-[#424B2E] font-medium ml-2">• On Hold</span>}</span>
+                        <span className={`font-heading font-normal text-xl leading-tight ${isUnassignable ? 'text-[#5C613E]' : 'text-[#2C302E] group-hover:text-[#424B2E]'}`}>{book.title}</span>
+                        <span className="text-[#5C613E] font-sans text-xs mt-1">{book.author.split(';')[0].trim()} {alreadyInHorizon && <span className="text-[#424B2E] font-medium ml-2">• Already in Horizon Slot {book.horizon_slot}</span>}{isRead && <span className="text-[#424B2E] font-medium ml-2">• You've already read this!</span>}{isDropped && <span className="text-[#424B2E] font-medium ml-2">• Move to Intend to Read before assigning</span>}{Number(book.status_id) === 2 && <span className="text-[#424B2E] font-medium ml-2">• Currently Reading</span>}{Number(book.status_id) === 5 && <span className="text-[#424B2E] font-medium ml-2">• On Hold</span>}</span>
                       </button>
                     </li>
                   );
