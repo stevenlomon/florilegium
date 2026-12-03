@@ -166,11 +166,11 @@ export default function ReadingTrackCard({ book, isCurrentlyReading, onFinishBoo
           setIsHovered(true);
         } : undefined}
       >
-        {book.cover_image_url ? (
+        {(book.custom_cover_url || book.cover_image_url) ? (
           <>
             <div className="absolute inset-0 skeleton-shimmer" />
             <Image
-              src={book.cover_image_url}
+              src={book.custom_cover_url || book.cover_image_url!}
               alt={`Cover of ${book.title}`}
               fill
               sizes="(max-width: 768px) 50vw, 15vw"

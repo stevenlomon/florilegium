@@ -46,7 +46,8 @@ export async function getReadingTracks() {
     // Update: Now also includes bookshelf_item_id which is needed from the Reading Tracks UI
     // Update: Now also include custom_page_count and page_count for the real Progress Tracker
     // Update: Now also includes current_page for the Progress Tracker
-    // Update: NOw also includes horizon_slot for Horizon Recognition!
+    // Update: Now also includes horizon_slot for Horizon Recognition!
+    // Update: Now also includes custom_cover_url for the Reading Tracks. Yes, I will keep going like this haha
     text: `
       -- SLOT 1: Currently Reading (Linked via Reading_Journey)
       SELECT 
@@ -57,7 +58,8 @@ export async function getReadingTracks() {
         b.title,
         b.author,
         b.cover_image_url,
-        b.page_count_estimate, 
+        bi.custom_cover_url,
+        b.page_count_estimate,
         b.page_count_exact,
         bi.id AS bookshelf_item_id,
         bi.custom_page_count,
@@ -80,6 +82,7 @@ export async function getReadingTracks() {
         b.title,
         b.author,
         b.cover_image_url,
+        bi.custom_cover_url,
         b.page_count_estimate,
         b.page_count_exact,
         bi.id AS bookshelf_item_id,

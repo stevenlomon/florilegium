@@ -36,6 +36,7 @@ export interface TrackBook {
   title: string;
   author: string;
   cover_image_url: string | null;
+  custom_cover_url: string | null;
   custom_page_count?: number | null; // The new user entered custom page count!
   page_count_estimate: number | null; // Our old page_count column..
   page_count_exact?: number | null;   // .. now split into two distinct columns

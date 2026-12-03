@@ -33,7 +33,8 @@ export async function getHorizonBooks() {
           b.external_id, -- Added!
           b.title, 
           b.author, 
-          b.cover_image_url, 
+          b.cover_image_url,
+          bi.custom_cover_url,
           b.page_count_estimate,
           b.page_count_exact
         FROM "Bookshelf_Item" bi
