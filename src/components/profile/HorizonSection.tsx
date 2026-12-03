@@ -139,7 +139,7 @@ export default function HorizonSection({ initialBooks }: HorizonSectionProps) {
                   <>
                     <div className="absolute inset-0 skeleton-shimmer" />
                     <Image
-                      src={assignedBook.custom_cover_url || assignedBook.cover_image_url}
+                      src={(assignedBook.custom_cover_url || assignedBook.cover_image_url)!} // The `!` is warranted here thanks to the check on line 138!
                       alt={`Cover of ${assignedBook.title}`}
                       fill // This replaces width/height and forces the image to perfectly fill the aspect-2/3 container
                       sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 20vw"
