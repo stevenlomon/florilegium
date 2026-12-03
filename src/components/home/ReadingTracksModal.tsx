@@ -237,6 +237,7 @@ export default function ReadingTracksModal({ isOpen, onClose, targetSlot, onSucc
   const isBookshelfBook = stagedBook?.source === 'UserBookshelf';
   const stagedStatus = isBookshelfBook ? Number((stagedBook.data as BookshelfItem).status_id) : null;
   const stagedHasShelvedJourney = isBookshelfBook ? (stagedBook.data as BookshelfItem).has_shelved_journey : false;
+  const isReadBook = stagedStatus === 3;
   const isDroppedBook = stagedStatus === 4;
   const isShelvedBook = stagedStatus === 5 || (stagedStatus === 1 && stagedHasShelvedJourney); // The new 5th status is the main signal but the old code is kept as fallback in case our db migration missed anything!
 
@@ -319,7 +320,7 @@ export default function ReadingTracksModal({ isOpen, onClose, targetSlot, onSucc
                             className={`w-full text-left p-4 rounded-md transition-colors flex flex-col group ${alreadyInTrack ? 'opacity-50 cursor-not-allowed' : 'hover:bg-[#EFEBE1]/60'}`}
                           >
                             <span className={`font-heading font-normal text-xl leading-tight ${alreadyInTrack ? 'text-[#5C613E]' : 'text-[#2C302E] group-hover:text-[#424B2E]'}`}>{book.title}</span>
-                            <span className="text-[#5C613E] font-sans text-xs mt-1">{book.author.split(';')[0].trim()} {alreadyInTrack && <span className="text-[#424B2E] font-medium ml-2">• Already assigned in {trackName}</span>}{Number(book.status_id) === 2 && <span className="text-[#424B2E] font-medium ml-2">• Currently Reading</span>}{Number(book.status_id) === 5 && <span className="text-[#424B2E] font-medium ml-2">• On Hold</span>}</span>
+                            <span className="text-[#5C613E] font-sans text-xs mt-1">{book.author.split(';')[0].trim()} {alreadyInTrack && <span className="text-[#424B2E] font-medium ml-2">• Already assigned in {trackName}</span>}{Number(book.status_id) === 2 && <span className="text-[#424B2E] font-medium ml-2">• Currently Reading</span>}{Number(book.status_id) === 3 && <span className="text-[#424B2E] font-medium ml-2">• Read</span>}{Number(book.status_id) === 4 && <span className="text-[#424B2E] font-medium ml-2">• Dropped</span>}{Number(book.status_id) === 5 && <span className="text-[#424B2E] font-medium ml-2">• On Hold</span>}</span>
                           </button>
                         </li>
                       );
@@ -392,7 +393,9 @@ export default function ReadingTracksModal({ isOpen, onClose, targetSlot, onSucc
                     ? <>Giving {stagedBook.data.title} a second chance</>
                     : isShelvedBook
                       ? <>Picking {stagedBook.data.title} back up again</>
-                      : <>Starting {stagedBook.data.title}</>
+                      : isReadBook
+                        ? <>Starting {stagedBook.data.title} again</>
+                        : <>Starting {stagedBook.data.title}</>
                   }
                 </h2>
                 <p className="text-[#5C613E] text-sm">
@@ -425,7 +428,9 @@ export default function ReadingTracksModal({ isOpen, onClose, targetSlot, onSucc
                   ? 'Pick up where you left off, or start fresh.'
                   : isShelvedBook
                     ? 'Your progress has been preserved. Adjust if needed.'
-                    : 'Set up progress tracking for your edition.'
+                    : isReadBook
+                      ? 'Set up progress tracking for your re-read.'
+                      : 'Set up progress tracking for your edition.'
                 }
               </p>
 
@@ -508,7 +513,7 @@ export default function ReadingTracksModal({ isOpen, onClose, targetSlot, onSucc
               >
                 {isAssigning
                   ? (isDroppedBook ? "Rekindling..." : "Starting...")
-                  : (isDroppedBook ? "Rekindle Journey" : isShelvedBook ? "Resume Reading" : "Start Reading")
+                  : (isDroppedBook ? "Rekindle Journey" : isShelvedBook ? "Resume Reading" : isReadBook ? "Start Re-read" : "Start Reading")
                 }
               </button>
             </div>
