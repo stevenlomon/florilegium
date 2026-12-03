@@ -32,7 +32,12 @@ export default function HorizonModal({ isOpen, onClose, targetSlot, onSuccess }:
   const filteredBookshelf = bookshelfBooks.filter(book =>
     book.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
     book.author.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  ).sort((a, b) => { // Now sorted so that assignable items are at the top, unassignable items with exaplanations are at the bottom
+    const aUnassignable = a.horizon_slot !== null || Number(a.status_id) === 3 || Number(a.status_id) === 4;
+    const bUnassignable = b.horizon_slot !== null || Number(b.status_id) === 3 || Number(b.status_id) === 4;
+    if (aUnassignable === bUnassignable) return 0;
+    return aUnassignable ? 1 : -1;
+  });
 
   const handleAssignBook = async (book: BookshelfItem | Book, source: 'UserBookshelf' | 'OpenLibrary') => {
     if (!targetSlot) return;
