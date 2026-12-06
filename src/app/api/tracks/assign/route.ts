@@ -143,9 +143,9 @@ export async function POST(req: Request) {
         await client.query('UPDATE "Reading_Track" SET reading_journey_id = $1 WHERE id = $2', [activeJourneyId, realTrackId]);
       } else {
         // -- Scenario B: Up Next (Slot 2) --
-
-        // Update to ensure the Bookshelf Item is set to 'Want to Read' (status_id = 1)
-        await client.query('UPDATE "Bookshelf_Item" SET status_id = 1 WHERE id = $1 AND user_id = $2', [bookshelf_item_id, user.id]);
+        // // Update to ensure the Bookshelf Item is set to 'Want to Read' (status_id = 1)
+        // await client.query('UPDATE "Bookshelf_Item" SET status_id = 1 WHERE id = $1 AND user_id = $2', [bookshelf_item_id, user.id]);
+        // This was before we had the "On Hold" status! Now it causes an inexplicable bug
 
         // Update the Reading Track to point to this book as the follow-up
         await client.query('UPDATE "Reading_Track" SET follow_up_book_id = $1 WHERE id = $2', [bookshelf_item_id, realTrackId]);
