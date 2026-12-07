@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react';
+import { useState, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom'; // createPortal!! I used this once for a school group project :D https://github.com/ElliotPa1m/frontendramverk-grupp-1/blob/main/src/components/Modals/ConfirmDeletionModal.jsx and https://github.com/ElliotPa1m/frontendramverk-grupp-1/blob/main/src/components/Modals/EditRecipeModal.jsx
 import Link from 'next/link';
 import Image from 'next/image';
 import { type TrackBook } from '@/lib/types';
@@ -47,6 +48,17 @@ export default function ReadingTrackCard({ book, isCurrentlyReading, onFinishBoo
   const [savedJourneyId, setSavedJourneyId] = useState<string | null>(null);
   const [savedPage, setSavedPage] = useState<number>(0);
   const [showConfirmation, setShowConfirmation] = useState(false);
+  const [showExpandedNotes, setShowExpandedNotes] = useState(false);
+  const cursorPositionRef = useRef<number>(0);
+  const inlineTextareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const modalTextareaRef = useCallback((node: HTMLTextAreaElement | null) => {
+    if (node) {
+      const pos = cursorPositionRef.current;
+      node.focus();
+      node.setSelectionRange(pos, pos);
+    }
+  }, []);
 
   // This was an unexpected UX obstacle; it needs to be able to be an empty string! Otherwise, when we remove all our input, it defaults to 0 
   // and self-inserts this. If we remove 49 in order to write 56 real quick, it wouldn't become 56, it would become 056. This would drive
@@ -287,14 +299,30 @@ export default function ReadingTrackCard({ book, isCurrentlyReading, onFinishBoo
           {/* NOTES INPUT — expands when prompt is clicked */}
           {showNotesInput && (
             <div className="flex w-full flex-col gap-2 mt-3 animate-in fade-in slide-in-from-top-2 duration-300 pointer-events-auto">
-              <textarea
-                rows={3}
-                value={progressNotes}
-                onChange={(e) => setProgressNotes(e.target.value)}
-                autoFocus
-                placeholder="What struck you in these pages?"
-                className="w-full bg-[#FCF9F2]/10 border border-[#FCF9F2]/20 rounded p-2 font-serif text-xs text-[#FCF9F2] placeholder:text-[#FCF9F2]/30 outline-none focus:border-[#FCF9F2]/40 resize-none"
-              />
+              <div className="relative">
+                <textarea
+                  ref={inlineTextareaRef}
+                  rows={3}
+                  value={progressNotes}
+                  onChange={(e) => setProgressNotes(e.target.value)}
+                  autoFocus={!showExpandedNotes}
+                  placeholder="What struck you in these pages?"
+                  className="w-full bg-[#FCF9F2]/10 border border-[#FCF9F2]/20 rounded p-2 pr-7 font-serif text-xs text-[#FCF9F2] placeholder:text-[#FCF9F2]/30 outline-none focus:border-[#FCF9F2]/40 resize-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    cursorPositionRef.current = inlineTextareaRef.current?.selectionStart ?? progressNotes.length;
+                    setShowExpandedNotes(true);
+                  }}
+                  className="absolute top-1.5 right-1.5 p-1 rounded text-[#FCF9F2]/30 hover:text-[#FCF9F2]/70 hover:bg-[#FCF9F2]/10 transition-colors"
+                  title="Expand"
+                >
+                  <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 3h6m0 0v6m0-6L14 10M9 21H3m0 0v-6m0 6l7-7" />
+                  </svg>
+                </button>
+              </div>
               <div className="flex gap-2">
                 <button
                   type="button"
@@ -429,6 +457,75 @@ export default function ReadingTrackCard({ book, isCurrentlyReading, onFinishBoo
             </svg>
           )}
         </button>
+      )}
+
+      {showExpandedNotes && createPortal(
+        <div
+          className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowExpandedNotes(false);
+          }}
+        >
+          <div className="bg-[#FCF9F2] rounded-lg shadow-2xl w-full max-w-lg flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-6 pt-5 pb-3">
+              <div>
+                <span className="text-[10px] font-sans tracking-widest text-[#5C613E]/60 uppercase">Capture a thought</span>
+                <p className="font-heading text-base text-[#2C302E] mt-0.5">{book.title}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowExpandedNotes(false)}
+                className="p-1.5 rounded-full text-[#5C613E]/50 hover:text-[#2C302E] hover:bg-[#EFEBE1] transition-colors"
+                aria-label="Collapse back to card"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="px-6 pb-5 flex flex-col gap-4">
+              <textarea
+                ref={modalTextareaRef}
+                value={progressNotes}
+                onChange={(e) => setProgressNotes(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setShowExpandedNotes(false);
+                }}
+                placeholder="What struck you in these pages?"
+                rows={10}
+                className="w-full bg-white border border-[#E5E0D8] rounded-md p-4 font-serif text-sm text-[#2C302E] placeholder:text-[#5C613E]/50 outline-none focus:border-[#424B2E] focus:ring-1 focus:ring-[#424B2E] resize-y shadow-sm transition-all"
+              />
+
+              <div className="flex gap-3 justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowExpandedNotes(false);
+                    setShowNotesInput(false);
+                    setProgressNotes('');
+                    setSavedJourneyId(null);
+                  }}
+                  className="px-4 py-2 font-sans text-xs font-bold tracking-wider uppercase text-[#5C613E] hover:text-[#2C302E] hover:bg-[#EFEBE1] rounded transition-colors"
+                >
+                  Skip
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowExpandedNotes(false);
+                    handleSaveNotes();
+                  }}
+                  disabled={!progressNotes.trim() || isSavingNotes}
+                  className="px-5 py-2 bg-[#424B2E] text-[#FCF9F2] font-sans text-xs font-bold tracking-wider uppercase rounded hover:bg-[#2C302E] disabled:opacity-50 transition-colors shadow-sm"
+                >
+                  {isSavingNotes ? "Saving..." : "Save"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>,
+        document.body
       )}
     </div>
   )

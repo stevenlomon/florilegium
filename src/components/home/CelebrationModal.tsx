@@ -116,7 +116,7 @@ export default function CelebrationModal({ bookTitle, isHorizonBook, promotion, 
             placeholder={isHorizonBook
               ? `The final page is turned, and the weight of the book is still in your hands.\n\nWhat is echoing in your thoughts right now?\n\nCapture the unpolished residue before it fades—or simply close the volume and sit in the quiet.`
               : `You just turned the last page. What's lingering in your mind right now?\n\nThis will be a log post completely separate from your polished review of the book\n\nDon't overthink it—just write`}
-            className="w-full min-h-24 md:min-h-37.5 p-4 md:p-5 border border-[#E5E0D8] rounded-md bg-white text-sm font-serif text-[#2C302E] placeholder:text-[#5C613E]/50 focus:outline-none focus:border-[#424B2E] focus:ring-1 focus:ring-[#424B2E] resize-none shadow-sm transition-all"
+            className="w-full min-h-24 md:min-h-37.5 p-4 md:p-5 border border-[#E5E0D8] rounded-md bg-white text-sm font-serif text-[#2C302E] placeholder:text-[#5C613E]/50 focus:outline-none focus:border-[#424B2E] focus:ring-1 focus:ring-[#424B2E] resize-y shadow-sm transition-all"
           />
 
           {/* 3. THE ACTION BUTTONS */}

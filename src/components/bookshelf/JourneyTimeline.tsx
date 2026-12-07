@@ -288,7 +288,7 @@ export default function JourneyTimeline({ bookshelfItemId, journeys = [], status
                         value={editNotes}
                         onChange={(e) => setEditNotes(e.target.value)}
                         placeholder="What lingers in your mind from this specific read-through?"
-                        className="bg-[#FCF9F2] border border-[#E5E0D8] rounded p-3 font-serif text-sm text-[#2C302E] placeholder:text-[#5C613E]/50 outline-none focus:border-[#424B2E] resize-none"
+                        className="bg-[#FCF9F2] border border-[#E5E0D8] rounded p-3 font-serif text-sm text-[#2C302E] placeholder:text-[#5C613E]/50 outline-none focus:border-[#424B2E] resize-y"
                       />
                     </div>
 
@@ -452,7 +452,7 @@ export default function JourneyTimeline({ bookshelfItemId, journeys = [], status
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="What lingers in your mind from this specific read-through?"
-              className="bg-[#FCF9F2] border border-[#E5E0D8] rounded p-3 font-serif text-sm text-[#2C302E] placeholder:text-[#5C613E]/50 outline-none focus:border-[#424B2E] resize-none"
+              className="bg-[#FCF9F2] border border-[#E5E0D8] rounded p-3 font-serif text-sm text-[#2C302E] placeholder:text-[#5C613E]/50 outline-none focus:border-[#424B2E] resize-y"
             />
           </div>
 
