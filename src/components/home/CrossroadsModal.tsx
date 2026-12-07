@@ -100,7 +100,7 @@ export default function CrossroadsModal({ bookTitle, trackId, isHorizonBook, cur
             onChange={(e) => setSteppingAwayNotes(e.target.value)}
             disabled={isShelving !== null}
             placeholder={"Reading is never an obligation.\n\nIs this book simply waiting for a different season of life, or is it not the right fit?\n\nCapture what's on your mind—there is no wrong reason to step away."}
-            className="w-full bg-white border border-[#E5E0D8] rounded-md p-3 font-serif text-sm text-[#2C302E] placeholder:text-[#5C613E]/40 outline-none focus:border-[#424B2E] resize-none disabled:opacity-50"
+            className="w-full bg-white border border-[#E5E0D8] rounded-md p-3 font-serif text-sm text-[#2C302E] placeholder:text-[#5C613E]/40 outline-none focus:border-[#424B2E] resize-y disabled:opacity-50"
           />
         </div>
 

@@ -190,7 +190,7 @@ export default function RecommendationContextSection({ bookshelfItemId, existing
               value={editNotes}
               onChange={(e) => setEditNotes(e.target.value)}
               rows={2}
-              className="w-full bg-transparent border-b border-[#E5E0D8] focus:border-[#424B2E] outline-none py-1 font-serif italic text-sm text-[#424B2E] placeholder:text-[#5C613E]/50 resize-none"
+              className="w-full bg-transparent border-b border-[#E5E0D8] focus:border-[#424B2E] outline-none py-1 font-serif italic text-sm text-[#424B2E] placeholder:text-[#5C613E]/50 resize-y"
             />
 
             {/* Unified Action Bar (Right-aligned) */}
@@ -306,7 +306,7 @@ export default function RecommendationContextSection({ bookshelfItemId, existing
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={2}
-            className="w-full bg-transparent border-b border-[#E5E0D8] focus:border-[#424B2E] outline-none py-1 font-serif italic text-sm text-[#424B2E] placeholder:text-[#5C613E]/50 resize-none"
+            className="w-full bg-transparent border-b border-[#E5E0D8] focus:border-[#424B2E] outline-none py-1 font-serif italic text-sm text-[#424B2E] placeholder:text-[#5C613E]/50 resize-y"
           />
 
           <div className="flex justify-end gap-3 mt-2">
