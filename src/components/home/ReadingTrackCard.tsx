@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom'; // createPortal!! I used this once for a school group project :D https://github.com/ElliotPa1m/frontendramverk-grupp-1/blob/main/src/components/Modals/ConfirmDeletionModal.jsx and https://github.com/ElliotPa1m/frontendramverk-grupp-1/blob/main/src/components/Modals/EditRecipeModal.jsx
 import Link from 'next/link';
 import Image from 'next/image';
@@ -49,6 +49,16 @@ export default function ReadingTrackCard({ book, isCurrentlyReading, onFinishBoo
   const [savedPage, setSavedPage] = useState<number>(0);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [showExpandedNotes, setShowExpandedNotes] = useState(false);
+  const cursorPositionRef = useRef<number>(0);
+  const inlineTextareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const modalTextareaRef = useCallback((node: HTMLTextAreaElement | null) => {
+    if (node) {
+      const pos = cursorPositionRef.current;
+      node.focus();
+      node.setSelectionRange(pos, pos);
+    }
+  }, []);
 
   // This was an unexpected UX obstacle; it needs to be able to be an empty string! Otherwise, when we remove all our input, it defaults to 0 
   // and self-inserts this. If we remove 49 in order to write 56 real quick, it wouldn't become 56, it would become 056. This would drive
@@ -291,6 +301,7 @@ export default function ReadingTrackCard({ book, isCurrentlyReading, onFinishBoo
             <div className="flex w-full flex-col gap-2 mt-3 animate-in fade-in slide-in-from-top-2 duration-300 pointer-events-auto">
               <div className="relative">
                 <textarea
+                  ref={inlineTextareaRef}
                   rows={3}
                   value={progressNotes}
                   onChange={(e) => setProgressNotes(e.target.value)}
@@ -300,7 +311,10 @@ export default function ReadingTrackCard({ book, isCurrentlyReading, onFinishBoo
                 />
                 <button
                   type="button"
-                  onClick={() => setShowExpandedNotes(true)}
+                  onClick={() => {
+                    cursorPositionRef.current = inlineTextareaRef.current?.selectionStart ?? progressNotes.length;
+                    setShowExpandedNotes(true);
+                  }}
                   className="absolute top-1.5 right-1.5 p-1 rounded text-[#FCF9F2]/30 hover:text-[#FCF9F2]/70 hover:bg-[#FCF9F2]/10 transition-colors"
                   title="Expand"
                 >
@@ -472,9 +486,9 @@ export default function ReadingTrackCard({ book, isCurrentlyReading, onFinishBoo
 
             <div className="px-6 pb-5 flex flex-col gap-4">
               <textarea
+                ref={modalTextareaRef}
                 value={progressNotes}
                 onChange={(e) => setProgressNotes(e.target.value)}
-                autoFocus
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') setShowExpandedNotes(false);
                 }}
