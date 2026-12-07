@@ -4,6 +4,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { type ReadingJourney } from '@/lib/types';
+import { parseUTC } from '@/lib/parseUTC';
 
 interface JourneyTimelineProps {
   bookshelfItemId: string;
@@ -50,14 +51,18 @@ export default function JourneyTimeline({ bookshelfItemId, journeys = [], status
   // Helper to format Postgres timestamp strings for display
   const formatDate = (dateString: string | null) => {
     if (!dateString) return '';
-    const d = new Date(dateString.replace(' ', 'T'));
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    // Use our new dedicated parseUTC helper function instead of a DYI `.replace(' ', 'T')` solution
+    return parseUTC(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
   // Helper to format Postgres timestamp strings for the input[type="date"]
   const toDateInputValue = (dateString: string | null) => {
     if (!dateString) return '';
-    return dateString.split(' ')[0].split('T')[0];
+    const d = parseUTC(dateString);
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   };
 
   const resetForm = () => {
@@ -370,7 +375,12 @@ export default function JourneyTimeline({ bookshelfItemId, journeys = [], status
                           {totalForThisId === 1
                             ? (isFinished
                                 ? (journey.started_at ? `${formatDate(journey.started_at)} — ${formatDate(journey.finished_at)}` : `Finished ${formatDate(journey.finished_at)}`)
-                                : (journey.started_at ? formatDate(journey.started_at) : ''))
+                                // Updated logic here: 
+                                // If `log_post_created_at exists` → show it (this is a note with its own timestamp)
+                                // Otherwise → show `started_at` (this is a bare journey with no notes, like an active read)
+                                : (journey.log_post_created_at
+                                    ? formatDate(journey.log_post_created_at)
+                                    : (journey.started_at ? formatDate(journey.started_at) : '')))
                             : isFirstOfDuplicate
                               ? (journey.log_post_created_at ? formatDate(journey.log_post_created_at) : '')
                               : isLastOfDuplicate && isFinished
