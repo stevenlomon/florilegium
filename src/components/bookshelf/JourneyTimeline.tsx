@@ -258,7 +258,7 @@ export default function JourneyTimeline({ bookshelfItemId, journeys = [], status
                 {/* Card */}
                 {isEditing ? (
                   <div className="flex-1 bg-white border border-[#E5E0D8] rounded-md p-4 shadow-sm animate-in fade-in duration-200">
-                    {totalForThisId === 1 && !journey.note_type && ( // Log posts (shelved, dropped, progress, finished) all have a note_type set. No note_type -> Retroactive and finished past Reading Journey where we show Started and Finished date!
+                    {totalForThisId === 1 && (!journey.note_type || journey.note_type === 'general' || journey.note_type === 'finished') && ( // No note_type -> Retroactive past Reading Journey. 'general' -> Raw thoughts from CelebrationModal. 'finished' -> Completed Read. All are self-contained journeys where we show Started and Finished date!
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
                         <div className="flex flex-col gap-1">
                           <label className="font-sans text-[10px] font-bold uppercase tracking-wider text-[#5C613E]">
