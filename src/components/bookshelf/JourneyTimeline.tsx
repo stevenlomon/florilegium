@@ -375,7 +375,12 @@ export default function JourneyTimeline({ bookshelfItemId, journeys = [], status
                           {totalForThisId === 1
                             ? (isFinished
                                 ? (journey.started_at ? `${formatDate(journey.started_at)} — ${formatDate(journey.finished_at)}` : `Finished ${formatDate(journey.finished_at)}`)
-                                : (journey.started_at ? formatDate(journey.started_at) : ''))
+                                // Updated logic here: 
+                                // If `log_post_created_at exists` → show it (this is a note with its own timestamp)
+                                // Otherwise → show `started_at` (this is a bare journey with no notes, like an active read)
+                                : (journey.log_post_created_at
+                                    ? formatDate(journey.log_post_created_at)
+                                    : (journey.started_at ? formatDate(journey.started_at) : '')))
                             : isFirstOfDuplicate
                               ? (journey.log_post_created_at ? formatDate(journey.log_post_created_at) : '')
                               : isLastOfDuplicate && isFinished
