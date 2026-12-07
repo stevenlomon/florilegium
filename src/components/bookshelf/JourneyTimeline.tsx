@@ -4,6 +4,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { type ReadingJourney } from '@/lib/types';
+import { parseUTC } from '@/lib/parseUTC';
 
 interface JourneyTimelineProps {
   bookshelfItemId: string;
@@ -50,14 +51,18 @@ export default function JourneyTimeline({ bookshelfItemId, journeys = [], status
   // Helper to format Postgres timestamp strings for display
   const formatDate = (dateString: string | null) => {
     if (!dateString) return '';
-    const d = new Date(dateString.replace(' ', 'T'));
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    // Use our new dedicated parseUTC helper function instead of a DYI `.replace(' ', 'T')` solution
+    return parseUTC(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
   // Helper to format Postgres timestamp strings for the input[type="date"]
   const toDateInputValue = (dateString: string | null) => {
     if (!dateString) return '';
-    return dateString.split(' ')[0].split('T')[0];
+    const d = parseUTC(dateString);
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   };
 
   const resetForm = () => {

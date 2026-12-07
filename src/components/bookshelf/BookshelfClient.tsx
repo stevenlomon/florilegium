@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { type BookshelfItem, Tag } from '@/lib/types';
 import BookDetailsModal from './BookDetailsModal';
 import { COLLAPSED_TAGS_LIMIT } from '@/lib/constants';
+import { parseUTC } from '@/lib/parseUTC';
 
 interface BookshelfClientProps {
   initialBooks: BookshelfItem[];
@@ -68,8 +69,8 @@ const getLatestFinishedAt = (book: BookshelfItem): number | null => {
   let latest = -Infinity // This is the very first time I see the `Infinity` constant!
   for (const journey of book.journeys) {
     if (journey.finished_at) {
-      // We replace space with 'T' just in case to ensure cross-browser parsing of Postgres timestamps
-      const time = new Date(journey.finished_at.replace(' ', 'T')).getTime();
+      // Use our new dedicated parseUTC helper function instead of a DYI `.replace(' ', 'T')` solution
+      const time = parseUTC(journey.finished_at).getTime();
       // By comparing with "negative infinity", we guarantee that the very latest is always chosen
       if (time > latest) {
         latest = time;
