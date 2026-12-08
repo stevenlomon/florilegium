@@ -25,6 +25,7 @@ export interface Book {
   default_edition_id?: string | null; // Won't always be available, not even the key. `string`, `null` or `undefined`
   editions?: Edition[]; // The array of specific editions we map out
   isbn?: string | null; // ISBN is now brought to the Work level too for the default edition
+  first_publish_year?: number | null; // Needed here for the Detailed View page. Can be undefined, hence the `?`
 }
 
 export interface TrackBook {
@@ -64,6 +65,7 @@ export interface BookshelfItem {
   stored_current_page?: number;
   custom_page_count?: number | null;
   added_at: string;
+  first_publish_year: number | null; // Needed here for the BookshelfClient sorting. Will be the integer or null, hence no `?`
   tags: Tag[];
 }
 
