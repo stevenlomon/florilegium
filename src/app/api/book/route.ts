@@ -29,16 +29,17 @@ export async function POST(req: Request) {
       // name: 'upsert-open-library-book',
       // We now check if the book has already been added from Open Library with ON CONFLICT. DO UPDATE SET forces Postgres to return the row if it already existed
       text: `
-        INSERT INTO "Book"(title, author, external_provider, external_id, page_count_estimate, page_count_exact, cover_image_url) 
-        VALUES($1, $2, $3, $4, $5, $6, $7)
+        INSERT INTO "Book"(title, author, external_provider, external_id, page_count_estimate, page_count_exact, cover_image_url, first_publish_year)
+        VALUES($1, $2, $3, $4, $5, $6, $7, $8)
         ON CONFLICT (external_id)
         DO UPDATE SET -- Doesn't simply set external_id anymore! Proper backfill now of page_count_estimate, page_count_exact, and cover_image_url when they're null. But we use COALESCE to ensure that existing data is never overwritten!
           page_count_estimate = COALESCE("Book".page_count_estimate, EXCLUDED.page_count_estimate),
           page_count_exact = COALESCE("Book".page_count_exact, EXCLUDED.page_count_exact),
-          cover_image_url = COALESCE("Book".cover_image_url, EXCLUDED.cover_image_url)
+          cover_image_url = COALESCE("Book".cover_image_url, EXCLUDED.cover_image_url),
+          first_publish_year = COALESCE("Book".first_publish_year, EXCLUDED.first_publish_year)
         RETURNING *
       `,
-      values: [body.title, body.author, body.external_provider, body.external_id, pageCountEstimate, pageCountExact, body.cover_image_url]
+      values: [body.title, body.author, body.external_provider, body.external_id, pageCountEstimate, pageCountExact, body.cover_image_url, body.first_publish_year ?? null]
     }
     const res = await pool.query(query);
     const book = res.rows[0];
