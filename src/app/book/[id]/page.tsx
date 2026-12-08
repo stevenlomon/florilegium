@@ -1,5 +1,5 @@
 import { getBookById } from '@/lib/api';
-import { checkBookInBookshelf, backfillPageCounts, getStoredPageCounts } from '@/lib/db/bookshelf';
+import { checkBookInBookshelf, backfillPageCounts, getStoredPageCounts, getStoredFirstPublishYear } from '@/lib/db/bookshelf';
 import { notFound } from 'next/navigation';
 import BackButton from '@/components/detail-page/BackButton';
 import BookDetailsClient from '@/components/detail-page/BookDetailsClient';
@@ -46,6 +46,11 @@ export default async function DetailedViewPage({ params }: { params: Promise<{ i
           book.page_count_exact = storedCounts.page_count_exact;
         }
       }
+    }
+
+    const storedYear = await getStoredFirstPublishYear(id);
+    if (storedYear != null) {
+      book.first_publish_year = storedYear;
     }
   }
 

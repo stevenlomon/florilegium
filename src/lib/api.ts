@@ -331,6 +331,7 @@ export const getBookById = async (id: string): Promise<Book> => {
     let pageCountExact: number | null = null; // We now also track the exact count of the Canon edition
     let defaultEditionId: string | undefined = undefined;
     let defaultIsbn: string | null = null; // Needed now that we want to show ISBN for the Defaul Edition
+    let firstPublishYear: number | null = null; // Needed now that we want to show year on the Detailed View Page and pass the data when added to the user Bookshelf
 
     try {
       const editionsRes = await fetchWithRetry(`${BASE_URL}/works/${workId}/editions.json?limit=${MAX_EDITIONS_FOR_PAGE_COUNT_ESTIMATE}`, {
@@ -380,6 +381,17 @@ export const getBookById = async (id: string): Promise<Book> => {
             coverUrl = `${COVER_BASE_URL}/${edWithCover.covers[0]}-L.jpg`;
           }
         }
+
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const years = editions.map((ed: any) => {
+          if (!ed.publish_date) return null;
+          const match = String(ed.publish_date).match(/\b(\d{4})\b/);
+          return match ? parseInt(match[1]) : null;
+        }).filter((y: number | null): y is number => y !== null && y > 0);
+
+        if (years.length > 0) {
+          firstPublishYear = Math.min(...years);
+        }
       }
     } catch (error) {
       console.warn(`Could not fetch editions for Work ${workId}:`, error);
@@ -399,6 +411,7 @@ export const getBookById = async (id: string): Promise<Book> => {
       default_edition_id: defaultEditionId,
       // editions: mappedEditions, Outsourced now to getEditionsForWork below
       isbn: defaultIsbn, // But we do include the ISBN now for the default edition
+      first_publish_year: firstPublishYear,
     };
 
     // Cache it before returning. Now using our bounded LRU

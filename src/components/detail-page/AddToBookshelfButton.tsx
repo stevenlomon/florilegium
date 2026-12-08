@@ -33,7 +33,8 @@ export default function AddToBookshelfButton({ book, isAlreadyInBookshelf }: Add
           "external_id": book.id,
           // "page_count": book.page_count,
           "page_count": book.page_count_exact || book.page_count_estimate, // Use whichever is available and route dynamically
-          "cover_image_url": book.cover_image
+          "cover_image_url": book.cover_image,
+          "first_publish_year": book.first_publish_year ?? null
         })
       });
 

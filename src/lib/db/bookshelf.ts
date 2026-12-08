@@ -67,6 +67,7 @@ export async function getDetailedBookshelf(): Promise<BookshelfItem[]> {
         b.title,
         b.author,
         b.cover_image_url,
+        b.first_publish_year,
         COALESCE(b.page_count_estimate, b.page_count_exact) AS page_count_estimate, -- In order to sort by it! Now grabs page_count_estimate falling back to page_count_exact, or vice versa; whichever is available
         COALESCE(
           json_agg(
@@ -170,6 +171,19 @@ export async function getStoredPageCounts(externalId: string) {
   });
 
   return res.rows[0] as { page_count_estimate: number | null, page_count_exact: number | null } | undefined;
+}
+
+export async function getStoredFirstPublishYear(externalId: string) {
+  const res = await pool.query({
+    text: `
+      SELECT first_publish_year
+      FROM "Book"
+      WHERE external_id = $1
+    `,
+    values: [externalId]
+  });
+
+  return res.rows[0]?.first_publish_year as number | null | undefined;
 }
 
 // Only fires when the book is already in the bookshelf and only writes when there's a null to fill.

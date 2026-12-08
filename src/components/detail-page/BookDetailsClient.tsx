@@ -88,6 +88,13 @@ export default function BookDetailsClient({ book, isAlreadyInBookshelf }: BookDe
           <div className="flex flex-wrap items-center gap-3 text-sm font-sans text-[#5C613E] mb-6">
             <span className="text-lg text-[#2C302E]">{formatAuthors(book.authors || [])}</span>
 
+            {book.first_publish_year && (
+              <>
+                <span className="opacity-50">•</span>
+                <span>{book.first_publish_year < 0 ? `${Math.abs(book.first_publish_year)} BCE` : book.first_publish_year}</span>
+              </>
+            )}
+
             {/* The new Tactile Hover Page Count Logic */}
             {(estimatePages || exactPages) ? (
               <>

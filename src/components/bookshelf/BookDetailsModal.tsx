@@ -210,7 +210,21 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags }:
             {/* Core Metadata */}
             <div className="flex flex-col justify-center flex-1 min-w-0">
               <h2 className="font-heading text-2xl md:text-3xl text-[#2C302E] leading-tight mb-1">{book.title}</h2>
-              <p className="font-sans text-sm text-[#5C613E] mb-3 md:mb-6">{book.author.split(';')[0].trim()}</p>
+              <div className="flex flex-wrap items-center gap-2 text-sm font-sans text-[#5C613E] mb-3 md:mb-6">
+                <span>{book.author.split(';')[0].trim()}</span>
+                {book.first_publish_year && (
+                  <>
+                    <span className="opacity-50">•</span>
+                    <span>{book.first_publish_year < 0 ? `${Math.abs(book.first_publish_year)} BCE` : book.first_publish_year}</span>
+                  </>
+                )}
+                {(book.page_count_estimate || book.page_count_exact) && (
+                  <>
+                    <span className="opacity-50">•</span>
+                    <span>{book.page_count_estimate ? `ca ${book.page_count_estimate} pages` : `${book.page_count_exact} pages`}</span>
+                  </>
+                )}
+              </div>
 
               {/* SWITCH EDITION BUTTON FOR THE BOOKSHELF UI */}
               <div className="mb-4">
