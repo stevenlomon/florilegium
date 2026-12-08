@@ -215,7 +215,7 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags }:
                 {book.first_publish_year && (
                   <>
                     <span className="opacity-50">•</span>
-                    <span>{book.first_publish_year}</span>
+                    <span>{book.first_publish_year < 0 ? `${Math.abs(book.first_publish_year)} BCE` : book.first_publish_year}</span>
                   </>
                 )}
                 {(book.page_count_estimate || book.page_count_exact) && (

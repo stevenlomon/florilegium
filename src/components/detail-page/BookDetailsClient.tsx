@@ -91,7 +91,7 @@ export default function BookDetailsClient({ book, isAlreadyInBookshelf }: BookDe
             {book.first_publish_year && (
               <>
                 <span className="opacity-50">•</span>
-                <span>{book.first_publish_year}</span>
+                <span>{book.first_publish_year < 0 ? `${Math.abs(book.first_publish_year)} BCE` : book.first_publish_year}</span>
               </>
             )}
 
