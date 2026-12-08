@@ -29,6 +29,8 @@ const SORT_OPTIONS = [
   { id: 'added-oldest', label: 'Date Added (Oldest)' },
   { id: 'finished-newest', label: 'Date Finished (Newest)' },
   { id: 'finished-oldest', label: 'Date Finished (Oldest)' },
+  { id: 'released-newest', label: 'Date Released (Newest)' },
+  { id: 'released-oldest', label: 'Date Released (Oldest)' },
   { id: 'title-asc', label: 'Title A → Z' },
   { id: 'title-desc', label: 'Title Z → A' },
   { id: 'author-asc', label: 'Author A → Z' },
@@ -199,10 +201,27 @@ export default function BookshelfClient({ initialBooks, allUserTags }: Bookshelf
         if (aTime === null && bTime === null) return 0;
 
         // We still want to force nulls to the bottom of the sorted books!
-        if (aTime === null) return 1; 
-        if (bTime === null) return -1; 
+        if (aTime === null) return 1;
+        if (bTime === null) return -1;
 
         return aTime - bTime;
+      }
+
+      case 'released-newest': {
+        const aYear = a.first_publish_year;
+        const bYear = b.first_publish_year;
+        if (!aYear && !bYear) return 0;
+        if (!aYear) return 1;
+        if (!bYear) return -1;
+        return bYear - aYear;
+      }
+      case 'released-oldest': {
+        const aYear = a.first_publish_year;
+        const bYear = b.first_publish_year;
+        if (!aYear && !bYear) return 0;
+        if (!aYear) return 1;
+        if (!bYear) return -1;
+        return aYear - bYear;
       }
 
       case 'title-asc': return sortTitle(a.title).localeCompare(sortTitle(b.title));
