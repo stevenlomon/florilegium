@@ -68,7 +68,7 @@ export async function getDetailedBookshelf(): Promise<BookshelfItem[]> {
         b.author,
         b.cover_image_url,
         b.first_publish_year,
-        COALESCE(b.page_count_estimate, b.page_count_exact) AS page_count_estimate, -- In order to sort by it! Now grabs page_count_estimate falling back to page_count_exact, or vice versa; whichever is available
+        COALESCE(b.page_count_estimate, GREATEST(50, ROUND(b.page_count_exact / 50.0) * 50)) AS page_count_estimate, -- In order to sort by it! Now grabs page_count_estimate falling back to page_count_exact rounded to nearest 50, or vice versa; whichever is available
         COALESCE(
           json_agg(
             DISTINCT jsonb_build_object(
