@@ -221,7 +221,7 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags }:
                 {(book.page_count_estimate || book.page_count_exact) && (
                   <>
                     <span className="opacity-50">•</span>
-                    <span>{book.page_count_estimate ? `ca ${book.page_count_estimate} pages` : `${book.page_count_exact} pages`}</span>
+                    <span>ca {book.page_count_estimate || Math.max(50, Math.round((book.page_count_exact ?? 0) / 50) * 50)} pages</span>
                   </>
                 )}
               </div>

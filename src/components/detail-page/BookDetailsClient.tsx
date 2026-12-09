@@ -103,7 +103,7 @@ export default function BookDetailsClient({ book, isAlreadyInBookshelf }: BookDe
                 <div className="group relative flex items-center cursor-help outline-none" tabIndex={0}>
                   {/* We use a subtle dotted underline to indicate interactivity if an exact count is hidden beneath */}
                   <span className={`underline-offset-4 ${exactPages ? 'underline decoration-dotted decoration-[#5C613E]/50' : ''}`}>
-                    {estimatePages ? `ca ${estimatePages} pages` : `${exactPages} pages`}
+                    ca {estimatePages || Math.max(50, Math.round((exactPages ?? 0) / 50) * 50)} pages
                   </span>
                   
                   {/* The Hover Tooltip (Only renders if an exact count exists!) */}
