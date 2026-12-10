@@ -96,3 +96,13 @@ export interface Tag {
   name: string;
   // created_at exists in the database for internal reference but is not used in the UI for now
 }
+
+export interface User {
+  id: string;
+  username: string;
+  first_name: string | null;
+  bio: string | null;
+  profile_image_url: string | null;
+  favorite_quote: string | null; // Attribution not demanded. Those curious enough will look up where it's from 🌿
+  joined_at: string;
+}
