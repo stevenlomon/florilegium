@@ -2,6 +2,7 @@
 ALTER TABLE "User"
   ADD COLUMN IF NOT EXISTS bio TEXT,
   ADD COLUMN IF NOT EXISTS profile_image_url TEXT,
+  ADD COLUMN IF NOT EXISTS profile_image_path TEXT,
   ADD COLUMN IF NOT EXISTS favorite_quote TEXT; -- Attribution not demanded. Those curious enough will look up where it's from 🌿
 
 -- The three Taste & Lineage lists (Reading Experiences, Authors, Voices)
