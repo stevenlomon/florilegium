@@ -21,7 +21,9 @@ export async function POST(req: Request) {
     // We dynamically route the page count based on the Open Library ID type. Editions end with 'M', Works with 'W'
     const isEdition = body.external_id.toUpperCase().endsWith('M');
     const pageCountExact = isEdition ? body.page_count : null;
-    const pageCountEstimate = !isEdition ? body.page_count : null;
+    const pageCountEstimate = !isEdition && body.page_count
+      ? Math.max(50, Math.round(body.page_count / 50) * 50)
+      : null;
 
     // The server provides all data except id that Postgres can automatically generate. It's here that I realize that I can't possibly
     // include goodreads_url since the URL contains an id that I can't possibly know haha. The row is now deleted from the table
