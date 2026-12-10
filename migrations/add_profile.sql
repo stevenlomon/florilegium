@@ -12,7 +12,6 @@ CREATE TABLE IF NOT EXISTS "Profile_Favorite" (
   display_order SMALLINT NOT NULL CHECK (display_order BETWEEN 1 AND 4),
   label TEXT NOT NULL,
   subtitle TEXT,
-  image_url TEXT,
   bookshelf_item_id VARCHAR(255) REFERENCES "Bookshelf_Item"(id) ON DELETE SET NULL,
   UNIQUE (user_id, category, display_order)
 );

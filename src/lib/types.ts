@@ -106,3 +106,17 @@ export interface User {
   favorite_quote: string | null; // Attribution not demanded. Those curious enough will look up where it's from 🌿
   joined_at: string;
 }
+
+export type ProfileFavoriteCategory = 'reading_experience' | 'author' | 'content_creator';
+
+export interface ProfileFavorite {
+  id: number;
+  category: ProfileFavoriteCategory;
+  display_order: number;
+  label: string;
+  subtitle: string | null;
+  bookshelf_item_id: string | null;
+  external_id: string | null;
+  cover_image_url: string | null;
+  custom_cover_url: string | null;
+}
