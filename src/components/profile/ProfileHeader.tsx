@@ -159,6 +159,23 @@ export default function ProfileHeader({ user }: ProfileHeaderProps) {
             )}
           </button>
         </div>
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={isUploadingAvatar || isRemovingAvatar}
+          aria-label="Change profile picture"
+          className="hidden [@media(hover:none)]:flex absolute bottom-1 right-1 h-9 w-9 items-center justify-center rounded-full bg-[#424B2E] text-[#FCF9F2] shadow-md disabled:opacity-50"
+        >
+          <svg
+            className="w-4 h-4"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+          </svg>
+        </button>
         <input
           ref={fileInputRef}
           type="file"
@@ -173,7 +190,7 @@ export default function ProfileHeader({ user }: ProfileHeaderProps) {
           type="button"
           onClick={handleAvatarRemove}
           disabled={isUploadingAvatar || isRemovingAvatar}
-          className={`mt-3 font-sans text-[10px] uppercase tracking-widest text-[#5C613E]/50 hover:text-[#8C3A3A] transition-opacity disabled:opacity-40 ${isRemovingAvatar ? 'opacity-100' : 'opacity-0 group-hover/wrapper:opacity-100'}`}
+          className={`mt-3 font-sans text-[10px] uppercase tracking-widest text-[#5C613E]/50 hover:text-[#8C3A3A] transition-opacity disabled:opacity-40 ${isRemovingAvatar ? 'opacity-100' : 'opacity-0 group-hover/wrapper:opacity-100 [@media(hover:none)]:opacity-100'}`}
         >
           {isRemovingAvatar ? 'Removing…' : 'Remove photo'}
         </button>
