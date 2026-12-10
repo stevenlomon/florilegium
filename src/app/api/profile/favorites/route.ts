@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { pool } from '@/lib/db';
 import { type ProfileFavoriteCategory } from '@/lib/types';
+import { PROFILE_FAVORITE_SUBTITLE_MAX } from '@/lib/constants';
 
 const VALID_CATEGORIES: ProfileFavoriteCategory[] = ['reading_experience', 'author', 'content_creator'];
 const MAX_ITEMS = 4; // Might change but this feels good for now
@@ -29,7 +30,9 @@ export async function PUT(req: Request) {
       .slice(0, MAX_ITEMS)
       .map((it, index) => ({
         label: it.label.trim(),
-        subtitle: typeof it.subtitle === 'string' && it.subtitle.trim() ? it.subtitle.trim() : null,
+        subtitle: typeof it.subtitle === 'string' && it.subtitle.trim()
+          ? it.subtitle.trim().slice(0, PROFILE_FAVORITE_SUBTITLE_MAX)
+          : null,
         display_order: index + 1,
       }));
 

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { type ProfileFavorite, type ProfileFavoriteCategory } from '@/lib/types';
+import { PROFILE_FAVORITE_SUBTITLE_MAX } from '@/lib/constants';
 
 interface TasteColumnProps {
   category: ProfileFavoriteCategory;
@@ -128,8 +129,16 @@ export default function TasteColumn({
                 value={row.subtitle}
                 onChange={(e) => updateRow(index, 'subtitle', e.target.value)}
                 placeholder={subtitlePlaceholder}
+                maxLength={PROFILE_FAVORITE_SUBTITLE_MAX}
                 className="px-2 py-1.5 border border-[#E5E0D8] rounded bg-white font-serif text-xs text-[#5C613E] outline-none focus:border-[#424B2E] focus:ring-1 focus:ring-[#424B2E]"
               />
+              {row.subtitle.length > 0 && (
+                <span
+                  className={`self-end font-sans text-[10px] tabular-nums ${row.subtitle.length >= PROFILE_FAVORITE_SUBTITLE_MAX ? 'text-[#8C3A3A]' : 'text-[#5C613E]/50'}`}
+                >
+                  {row.subtitle.length}/{PROFILE_FAVORITE_SUBTITLE_MAX}
+                </span>
+              )}
             </div>
           ))}
 
