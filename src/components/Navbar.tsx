@@ -2,10 +2,15 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter, usePathname } from 'next/navigation'; // This replaces useNavigate
 import { useBookSearch } from '@/hooks/useBookSearch';
 
-export default function Navbar() {
+interface NavbarProps {
+  profileImageUrl: string | null;
+}
+
+export default function Navbar({ profileImageUrl }: NavbarProps) {
   // With the hook now, the only local state the Navbar needs to manage itself is whether its own dropdown is visible
   const [isOpen, setIsOpen] = useState(false);
 
@@ -84,23 +89,33 @@ export default function Navbar() {
         {/* PROFILE BUTTON */}
         <Link
           href='/profile'
-          className="group h-9 w-9 rounded-full bg-[#EFEBE1] border border-[#E5E0D8] text-[#5C613E] flex items-center justify-center transition-all duration-300 hover:bg-[#424B2E] hover:text-[#FCF9F2] hover:border-[#424B2E] shadow-sm"
+          className="group h-9 w-9 rounded-full overflow-hidden bg-[#EFEBE1] border border-[#E5E0D8] text-[#5C613E] flex items-center justify-center transition-all duration-300 hover:bg-[#424B2E] hover:text-[#FCF9F2] hover:border-[#424B2E] shadow-sm"
           title="Profile"
         >
-          <svg
-            className="w-4 h-4 transition-transform duration-300 group-hover:scale-110"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1.5}
-              d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+          {profileImageUrl?.startsWith('http') ? (
+            <Image
+              src={profileImageUrl}
+              alt="Your profile"
+              width={36}
+              height={36}
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
             />
-          </svg>
+          ) : (
+            <svg
+              className="w-4 h-4 transition-transform duration-300 group-hover:scale-110"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.5}
+                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+              />
+            </svg>
+          )}
         </Link>
 
         {/* THE DROPDOWN */}
