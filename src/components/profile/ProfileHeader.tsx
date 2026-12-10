@@ -226,7 +226,7 @@ export default function ProfileHeader({ user }: ProfileHeaderProps) {
 
           <div>
             <label className="font-sans text-[10px] font-bold uppercase tracking-[0.2em] text-[#5C613E] block mb-1.5">
-              Favorite quote
+              Favorite book quote
             </label>
             <textarea
               value={quote}
@@ -291,7 +291,7 @@ export default function ProfileHeader({ user }: ProfileHeaderProps) {
         onClick={() => setIsEditing(true)}
         className="mt-6 text-xs font-sans uppercase tracking-widest text-[#5C613E]/70 hover:text-[#424B2E] border border-[#E5E0D8] hover:border-[#5C613E] rounded-full px-5 py-2 transition-colors"
       >
-        Edit profile
+        Edit introduction
       </button>
     </header>
   );
