@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { type User } from '@/lib/types';
+import { ALLOWED_MIME_TYPES, MAX_FILE_SIZE } from '@/lib/supabase-storage';
 
 interface ProfileHeaderProps {
   user: User;
@@ -18,6 +19,9 @@ export default function ProfileHeader({ user }: ProfileHeaderProps) {
   const [bio, setBio] = useState(user.bio || '');
   const [quote, setQuote] = useState(user.favorite_quote || '');
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
   const handleSave = async () => {
@@ -50,28 +54,106 @@ export default function ProfileHeader({ user }: ProfileHeaderProps) {
     setIsEditing(false);
   };
 
-  const avatar = (
-    <div className="relative shrink-0 h-32 w-32 md:h-40 md:w-40 rounded-full overflow-hidden border border-[#E5E0D8] shadow-sm bg-[#EFEBE1]">
-      {avatarUrl.startsWith('http') ? (
-        <Image
-          src={avatarUrl}
-          alt={`${displayName}'s profile`}
-          fill
-          sizes="160px"
-          className="object-cover"
-        />
-      ) : (
-        <div className="w-full h-full flex items-center justify-center">
-          <span className="font-heading text-6xl text-[#5C613E]">{initial}</span>
-        </div>
-      )}
+  // Very close twin with handleCoverUpload. The biggest and most meaningful difference is that the cover handler 
+  // lives inside of a modal it doesn't own. Success is handled via callback (onCoverUploaded) by  the parent 
+  // component. This lives embedded on a page and so can handle success on its own via router.refresh()!
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!ALLOWED_MIME_TYPES.includes(file.type)) {
+      setAvatarError("Only JPG, PNG, and WebP images are allowed.");
+      return;
+    }
+
+    if (file.size > MAX_FILE_SIZE) {
+      setAvatarError("Image must be under 5 MB.");
+      return;
+    }
+
+    setIsUploadingAvatar(true);
+    setAvatarError(null);
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const res = await fetch('/api/profile/avatar', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Upload failed");
+      }
+
+      router.refresh();
+    } catch (err) {
+      console.error("Avatar upload error:", err);
+      setAvatarError(err instanceof Error ? err.message : "Upload failed. Please try again.");
+    } finally {
+      setIsUploadingAvatar(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const avatarBlock = (
+    <div className="relative group h-32 w-32 md:h-40 md:w-40">
+      <div className="relative h-full w-full rounded-full overflow-hidden border border-[#E5E0D8] shadow-sm bg-[#EFEBE1]">
+        {avatarUrl.startsWith('http') ? (
+          <Image
+            src={avatarUrl}
+            alt={`${displayName}'s profile`}
+            fill
+            sizes="160px"
+            className="object-cover"
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center">
+            <span className="font-heading text-6xl text-[#5C613E]">{initial}</span>
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={isUploadingAvatar}
+          aria-label="Change profile picture"
+          className={`absolute inset-0 flex items-center justify-center transition-colors cursor-pointer disabled:cursor-wait ${isUploadingAvatar ? 'bg-[#2C302E]/50' : 'bg-[#2C302E]/0 group-hover:bg-[#2C302E]/50'}`}
+        >
+          {isUploadingAvatar ? (
+            <span className="font-sans text-[10px] uppercase tracking-widest text-[#FCF9F2]">Uploading&hellip;</span>
+          ) : (
+            <svg
+              className="w-8 h-8 text-[#FCF9F2] opacity-0 group-hover:opacity-100 transition-opacity"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+            </svg>
+          )}
+        </button>
+      </div>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        onChange={handleAvatarUpload}
+        className="hidden"
+      />
     </div>
   );
 
   if (isEditing) {
     return (
       <header className="mb-16 flex flex-col items-center">
-        {avatar}
+        {avatarBlock}
+
+        {avatarError && (
+          <p className="mt-2 font-sans text-xs text-[#8C3A3A]">{avatarError}</p>
+        )}
 
         <h1 className="mt-6 text-4xl font-heading font-normal text-[#2C302E]">
           {displayName}
@@ -124,7 +206,11 @@ export default function ProfileHeader({ user }: ProfileHeaderProps) {
 
   return (
     <header className="mb-16 flex flex-col items-center text-center">
-      {avatar}
+      {avatarBlock}
+
+      {avatarError && (
+        <p className="mt-2 font-sans text-xs text-[#8C3A3A]">{avatarError}</p>
+      )}
 
       <h1 className="mt-6 text-4xl font-heading font-normal text-[#2C302E]">
         {displayName}
