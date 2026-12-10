@@ -25,7 +25,9 @@ export default async function ProfilePage() {
   // We use the "Server seeds the client" pattern here now too!
   const initialHorizonBooks = await getHorizonBooks();
   const { assignments } = await getReadingTracks();
-  const currentlyReading = (assignments as TrackBook[]).filter((book) => book.slot_id === 1);
+  const currentlyReading = (assignments as TrackBook[])
+    .filter((book) => book.slot_id === 1)
+    .sort((a, b) => a.track_id - b.track_id); // Sort ascending by track_id
   const favorites = await getProfileFavorites(user.id);
 
   // If first_name is null (or an empty string), they haven't been onboarded!
