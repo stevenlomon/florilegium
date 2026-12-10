@@ -30,7 +30,7 @@ export default function CurrentlyReadingSection({ books }: CurrentlyReadingSecti
               href={`/book/${book.external_id}`}
               className="group flex items-center gap-4 p-3 rounded-md border border-[#E5E0D8] bg-[#FCF9F2] hover:border-[#5C613E] hover:shadow-md transition-all shadow-sm"
             >
-              <div className="relative shrink-0 w-24 sm:w-32 aspect-2/3 rounded overflow-hidden border border-[#E5E0D8] bg-[#FCF9F2]">
+              <div className="relative shrink-0 w-24 sm:w-32 lg:w-40 aspect-2/3 rounded overflow-hidden border border-[#E5E0D8] bg-[#FCF9F2]">
                 {(book.custom_cover_url || book.cover_image_url) ? (
                   <>
                     <div className="absolute inset-0 skeleton-shimmer" />
@@ -38,7 +38,7 @@ export default function CurrentlyReadingSection({ books }: CurrentlyReadingSecti
                       src={(book.custom_cover_url || book.cover_image_url)!}
                       alt={`Cover of ${book.title}`}
                       fill
-                      sizes="(min-width: 640px) 128px, 96px"
+                      sizes="(min-width: 1024px) 160px, (min-width: 640px) 128px, 96px"
                       loading="eager"
                       className="object-cover w-full h-full"
                     />
