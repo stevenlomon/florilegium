@@ -26,6 +26,11 @@ export interface Book {
   editions?: Edition[]; // The array of specific editions we map out
   isbn?: string | null; // ISBN is now brought to the Work level too for the default edition
   first_publish_year?: number | null; // Needed here for the Detailed View page. Can be undefined, hence the `?`
+  
+  // These three new additions are explained in the related SQL migration file
+  original_year?: number | null;
+  display_title?: string | null;
+  display_author?: string | null;
 }
 
 export interface TrackBook {
@@ -66,6 +71,9 @@ export interface BookshelfItem {
   custom_page_count?: number | null;
   added_at: string;
   first_publish_year: number | null; // Needed here for the BookshelfClient sorting. Will be the integer or null, hence no `?`
+  original_year: number | null; 
+  display_title: string | null;
+  display_author: string | null;
   tags: Tag[];
 }
 
