@@ -145,8 +145,8 @@ export default function BookshelfClient({ initialBooks, allUserTags }: Bookshelf
       const term = localSearchTerm.toLowerCase();
 
       // Top-level matches
-      const matchTitle = book.title.toLowerCase().includes(term);
-      const matchAuthor = book.author.toLowerCase().includes(term);
+      const matchTitle = book.title.toLowerCase().includes(term) || (book.display_title?.toLowerCase().includes(term) ?? false);
+      const matchAuthor = book.author.toLowerCase().includes(term) || (book.display_author?.toLowerCase().includes(term) ?? false);
       const matchReview = book.review?.toLowerCase().includes(term);
 
       // Deep dive into Recommendation Contexts
@@ -208,26 +208,26 @@ export default function BookshelfClient({ initialBooks, allUserTags }: Bookshelf
       }
 
       case 'released-newest': {
-        const aYear = a.first_publish_year;
-        const bYear = b.first_publish_year;
+        const aYear = a.original_year ?? a.first_publish_year;
+        const bYear = b.original_year ?? b.first_publish_year;
         if (!aYear && !bYear) return 0;
         if (!aYear) return 1;
         if (!bYear) return -1;
         return bYear - aYear;
       }
       case 'released-oldest': {
-        const aYear = a.first_publish_year;
-        const bYear = b.first_publish_year;
+        const aYear = a.original_year ?? a.first_publish_year;
+        const bYear = b.original_year ?? b.first_publish_year;
         if (!aYear && !bYear) return 0;
         if (!aYear) return 1;
         if (!bYear) return -1;
         return aYear - bYear;
       }
 
-      case 'title-asc': return sortTitle(a.title).localeCompare(sortTitle(b.title));
-      case 'title-desc': return sortTitle(b.title).localeCompare(sortTitle(a.title));
-      case 'author-asc': return a.author.localeCompare(b.author);
-      case 'author-desc': return b.author.localeCompare(a.author);
+      case 'title-asc': return sortTitle(a.display_title ?? a.title).localeCompare(sortTitle(b.display_title ?? b.title));
+      case 'title-desc': return sortTitle(b.display_title ?? b.title).localeCompare(sortTitle(a.display_title ?? a.title));
+      case 'author-asc': return (a.display_author ?? a.author).localeCompare(b.display_author ?? b.author);
+      case 'author-desc': return (b.display_author ?? b.author).localeCompare(a.display_author ?? a.author);
       case 'rating-desc': return (b.user_rating ?? 0) - (a.user_rating ?? 0);
       case 'rating-asc': {
         const aRating = a.user_rating;
@@ -504,8 +504,8 @@ export default function BookshelfClient({ initialBooks, allUserTags }: Bookshelf
                   </>
                 ) : (
                   <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center bg-[#EFEBE1]/50">
-                    <h3 className="font-heading text-lg text-[#2C302E] leading-tight line-clamp-3 mb-2">{book.title}</h3>
-                    <p className="font-sans text-xs text-[#5C613E] line-clamp-2">{book.author.split(';')[0].trim()}</p>
+                    <h3 className="font-heading text-lg text-[#2C302E] leading-tight line-clamp-3 mb-2">{book.display_title ?? book.title}</h3>
+                    <p className="font-sans text-xs text-[#5C613E] line-clamp-2">{(book.display_author ?? book.author).split(';')[0].trim()}</p>
                   </div>
                 )}
 
@@ -520,10 +520,10 @@ export default function BookshelfClient({ initialBooks, allUserTags }: Bookshelf
               {/* Metadata underneath */}
               <div>
                 <h3 className="font-heading text-base text-[#2C302E] leading-tight line-clamp-1 group-hover:text-[#424B2E] transition-colors">
-                  {book.title}
+                  {book.display_title ?? book.title}
                 </h3>
                 <p className="font-sans text-[11px] text-[#5C613E] mt-1 line-clamp-1">
-                  {book.author.split(';')[0].trim()}
+                  {(book.display_author ?? book.author).split(';')[0].trim()}
                 </p>
               </div>
             </div>

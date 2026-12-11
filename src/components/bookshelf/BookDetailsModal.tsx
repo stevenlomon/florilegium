@@ -48,6 +48,10 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags }:
 
   if (!isOpen || !book) return null;
 
+  const displayTitle = book.display_title ?? book.title;
+  const displayAuthor = book.display_author ?? book.author;
+  const displayYear = book.original_year ?? book.first_publish_year;
+
   // The function to talk to our newly created user rating PATCH route
   const handleRatingUpdate = async (newRating: number | null) => {
     try {
@@ -200,7 +204,7 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags }:
                   </>
                 ) : (
                   <div className="w-full h-full flex flex-col items-center justify-center p-2 text-center">
-                    <span className="font-heading text-[#2C302E] text-[10px] leading-tight line-clamp-3">{book.title}</span>
+                    <span className="font-heading text-[#2C302E] text-[10px] leading-tight line-clamp-3">{displayTitle}</span>
                   </div>
                 )}
               </div>
@@ -209,13 +213,13 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags }:
 
             {/* Core Metadata */}
             <div className="flex flex-col justify-center flex-1 min-w-0">
-              <h2 className="font-heading text-2xl md:text-3xl text-[#2C302E] leading-tight mb-1">{book.title}</h2>
+              <h2 className="font-heading text-2xl md:text-3xl text-[#2C302E] leading-tight mb-1">{displayTitle}</h2>
               <div className="flex flex-wrap items-center gap-2 text-sm font-sans text-[#5C613E] mb-3 md:mb-6">
-                <span>{book.author.split(';')[0].trim()}</span>
-                {book.first_publish_year && (
+                <span>{displayAuthor.split(';')[0].trim()}</span>
+                {displayYear && (
                   <>
                     <span className="opacity-50">•</span>
-                    <span>{book.first_publish_year < 0 ? `${Math.abs(book.first_publish_year)} BCE` : book.first_publish_year}</span>
+                    <span>{displayYear < 0 ? `${Math.abs(displayYear)} BCE` : displayYear}</span>
                   </>
                 )}
                 {(book.page_count_estimate || book.page_count_exact) && (

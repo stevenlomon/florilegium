@@ -26,7 +26,9 @@ export default function BookDetailsClient({ book, isAlreadyInBookshelf }: BookDe
   const [imageFailed, setImageFailed] = useState(false);
 
   // Derived Display Values: If we have an active edition, use its data. Otherwise, fall back to the Work data.
-  const displayTitle = activeEdition?.title || book.title;
+  const displayTitle = activeEdition?.title || book.display_title || book.title;
+  const displayAuthor = book.display_author || formatAuthors(book.authors || []);
+  const displayYear = book.original_year ?? book.first_publish_year;
   const displayCover = activeEdition?.cover_image_url || book.cover_image || null; // Now null instead of falling back to via.placeholder.com
   // const displayPages = activeEdition?.page_count || book.page_count; Handled on its own below
   const displayIsbn = activeEdition?.isbn || book.isbn;
@@ -40,7 +42,7 @@ export default function BookDetailsClient({ book, isAlreadyInBookshelf }: BookDe
   const bookToSave: Book = {
     ...book,
     id: activeEdition ? activeEdition.id : book.id,
-    title: displayTitle,
+    title: activeEdition ? activeEdition.title : book.title,
     cover_image: displayCover || '',
     // page_count: displayPages,
     page_count_estimate: estimatePages,
@@ -73,7 +75,7 @@ export default function BookDetailsClient({ book, isAlreadyInBookshelf }: BookDe
           ) : (
             <div className="w-full aspect-2/3 rounded shadow-sm border border-[#E5E0D8] bg-[#EFEBE1]/50 flex flex-col items-center justify-center p-6 text-center">
               <h3 className="font-heading text-2xl text-[#2C302E] leading-tight line-clamp-4 mb-2">{displayTitle}</h3>
-              <p className="font-sans text-sm text-[#5C613E] line-clamp-2">{formatAuthors(book.authors || [])}</p>
+              <p className="font-sans text-sm text-[#5C613E] line-clamp-2">{displayAuthor}</p>
             </div>
           )}
         </div>
@@ -86,12 +88,12 @@ export default function BookDetailsClient({ book, isAlreadyInBookshelf }: BookDe
 
           {/* METADATA ROW */}
           <div className="flex flex-wrap items-center gap-3 text-sm font-sans text-[#5C613E] mb-6">
-            <span className="text-lg text-[#2C302E]">{formatAuthors(book.authors || [])}</span>
+            <span className="text-lg text-[#2C302E]">{displayAuthor}</span>
 
-            {book.first_publish_year && (
+            {displayYear && (
               <>
                 <span className="opacity-50">•</span>
-                <span>{book.first_publish_year < 0 ? `${Math.abs(book.first_publish_year)} BCE` : book.first_publish_year}</span>
+                <span>{displayYear < 0 ? `${Math.abs(displayYear)} BCE` : displayYear}</span>
               </>
             )}
 
