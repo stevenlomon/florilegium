@@ -68,6 +68,9 @@ export async function getDetailedBookshelf(): Promise<BookshelfItem[]> {
         b.author,
         b.cover_image_url,
         b.first_publish_year,
+        b.original_year,
+        b.display_title,
+        b.display_author,
         COALESCE(b.page_count_estimate, CASE WHEN b.page_count_exact IS NOT NULL THEN GREATEST(50, ROUND(b.page_count_exact / 50.0) * 50) END) AS page_count_estimate, -- In order to sort by it! Now grabs page_count_estimate falling back to page_count_exact rounded to nearest 50; NULL when both are missing
         COALESCE(
           json_agg(
@@ -173,17 +176,24 @@ export async function getStoredPageCounts(externalId: string) {
   return res.rows[0] as { page_count_estimate: number | null, page_count_exact: number | null } | undefined;
 }
 
-export async function getStoredFirstPublishYear(externalId: string) {
+// Renamed from getStoredFirstPublishYear. Now grabs the editorial overrides (original_year, display_title, 
+// display_author) plus first_publish_year, the raw year that original_year falls back to
+export async function getStoredBookEditorial(externalId: string) {
   const res = await pool.query({
     text: `
-      SELECT first_publish_year
+      SELECT first_publish_year, original_year, display_title, display_author
       FROM "Book"
       WHERE external_id = $1
     `,
     values: [externalId]
   });
 
-  return res.rows[0]?.first_publish_year as number | null | undefined;
+  return res.rows[0] as {
+    first_publish_year: number | null;
+    original_year: number | null;
+    display_title: string | null;
+    display_author: string | null;
+  } | undefined;
 }
 
 // Only fires when the book is already in the bookshelf and only writes when there's a null to fill.
