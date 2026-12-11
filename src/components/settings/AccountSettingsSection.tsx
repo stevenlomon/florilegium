@@ -6,10 +6,9 @@ import { useRouter } from 'next/navigation';
 interface AccountDetailsSectionProps {
   initialUsername: string;
   initialFirstName: string;
-  memberSince: string;
 }
 
-export default function AccountDetailsSection({ initialUsername, initialFirstName, memberSince }: AccountDetailsSectionProps) {
+export default function AccountDetailsSection({ initialUsername, initialFirstName }: AccountDetailsSectionProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [username, setUsername] = useState(initialUsername);
   const [firstName, setFirstName] = useState(initialFirstName);
@@ -111,14 +110,6 @@ export default function AccountDetailsSection({ initialUsername, initialFirstNam
             ) : (
               <p className="font-heading text-2xl text-[#2C302E] py-1">{initialFirstName}</p>
             )}
-          </div>
-
-          {/* MEMBER SINCE (Static) */}
-          <div className="flex flex-col">
-            <p className="font-sans text-[10px] font-bold uppercase tracking-[0.2em] text-[#5C613E] mb-1">
-              Member Since
-            </p>
-            <p className="font-heading text-2xl text-[#2C302E] py-1">{memberSince}</p>
           </div>
         </div>
 

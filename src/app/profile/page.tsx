@@ -30,6 +30,11 @@ export default async function ProfilePage() {
     .sort((a, b) => a.track_id - b.track_id); // Sort ascending by track_id
   const favorites = await getProfileFavorites(user.id);
 
+  // Format the joined_at string into an elegant, readable date
+  const memberSince = user.joined_at
+    ? new Date(user.joined_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+    : 'Unknown';
+
   // If first_name is null (or an empty string), they haven't been onboarded!
   const needsOnboarding = !user.first_name;
 
@@ -40,7 +45,7 @@ export default async function ProfilePage() {
       {/* Conditionally render the onboarding overlay */}
       {needsOnboarding && <WelcomeModal />}
 
-      <ProfileHeader user={user} />
+      <ProfileHeader user={user} memberSince={memberSince} />
 
       <CurrentlyReadingSection books={currentlyReading} />
 

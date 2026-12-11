@@ -8,9 +8,10 @@ import { ALLOWED_MIME_TYPES, MAX_FILE_SIZE } from '@/lib/supabase-storage';
 
 interface ProfileHeaderProps {
   user: User;
+  memberSince: string;
 }
 
-export default function ProfileHeader({ user }: ProfileHeaderProps) {
+export default function ProfileHeader({ user, memberSince }: ProfileHeaderProps) {
   const displayName = user.first_name || user.username;
   const initial = (displayName || '?').charAt(0).toUpperCase();
   const avatarUrl = user.profile_image_url || '';
@@ -211,6 +212,10 @@ export default function ProfileHeader({ user }: ProfileHeaderProps) {
           {displayName}
         </h1>
 
+        <p className="mt-2 font-sans text-[11px] uppercase tracking-[0.2em] text-[#5C613E]/70">
+          Member since {memberSince}
+        </p>
+
         <div className="mt-6 w-full max-w-xl flex flex-col gap-4">
           <div>
             <label className="font-sans text-[10px] font-bold uppercase tracking-[0.2em] text-[#5C613E] block mb-1.5">
@@ -267,6 +272,10 @@ export default function ProfileHeader({ user }: ProfileHeaderProps) {
       <h1 className="mt-6 text-4xl font-heading font-normal text-[#2C302E]">
         {displayName}
       </h1>
+
+      <p className="mt-2 font-sans text-[11px] uppercase tracking-[0.2em] text-[#5C613E]/70">
+        Member since {memberSince}
+      </p>
 
       {user.bio ? (
         <p className="mt-3 font-serif text-[#2C302E]/80 max-w-2xl leading-relaxed whitespace-pre-line">
