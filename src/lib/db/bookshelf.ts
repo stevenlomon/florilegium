@@ -68,6 +68,9 @@ export async function getDetailedBookshelf(): Promise<BookshelfItem[]> {
         b.author,
         b.cover_image_url,
         b.first_publish_year,
+        b.original_year,
+        b.display_title,
+        b.display_author,
         COALESCE(b.page_count_estimate, CASE WHEN b.page_count_exact IS NOT NULL THEN GREATEST(50, ROUND(b.page_count_exact / 50.0) * 50) END) AS page_count_estimate, -- In order to sort by it! Now grabs page_count_estimate falling back to page_count_exact rounded to nearest 50; NULL when both are missing
         COALESCE(
           json_agg(
