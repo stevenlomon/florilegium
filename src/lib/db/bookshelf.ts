@@ -176,17 +176,24 @@ export async function getStoredPageCounts(externalId: string) {
   return res.rows[0] as { page_count_estimate: number | null, page_count_exact: number | null } | undefined;
 }
 
-export async function getStoredFirstPublishYear(externalId: string) {
+// Renamed from getStoredFirstPublishYear. Now grabs the editorial overrides (original_year, display_title, 
+// display_author) plus first_publish_year, the raw year that original_year falls back to
+export async function getStoredBookEditorial(externalId: string) {
   const res = await pool.query({
     text: `
-      SELECT first_publish_year
+      SELECT first_publish_year, original_year, display_title, display_author
       FROM "Book"
       WHERE external_id = $1
     `,
     values: [externalId]
   });
 
-  return res.rows[0]?.first_publish_year as number | null | undefined;
+  return res.rows[0] as {
+    first_publish_year: number | null;
+    original_year: number | null;
+    display_title: string | null;
+    display_author: string | null;
+  } | undefined;
 }
 
 // Only fires when the book is already in the bookshelf and only writes when there's a null to fill.
