@@ -289,7 +289,6 @@ export default function ProfileHeader({ user, memberSince }: ProfileHeaderProps)
 
       {user.favorite_quote && (
         <blockquote className="mt-6 max-w-2xl">
-          <span className="block font-heading text-4xl text-[#5C613E]/40 leading-none mb-1">&ldquo;</span>
           <p className="font-heading italic text-xl text-[#2C302E] leading-relaxed whitespace-pre-line">
             {user.favorite_quote}
           </p>
