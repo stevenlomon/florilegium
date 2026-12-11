@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 // A lot of this code borrowed from my Linkin Park E-store school project!
 // https://github.com/stevenlomon/linkin-park-e-shop/tree/main/src/lib/integrations/storage
 const BUCKET = 'book-covers';
+const AVATAR_BUCKET = 'user-avatars';
 const TIMEOUT_MS = 10_000;
 
 function getSupabase() {
@@ -65,5 +66,41 @@ export async function removeBookCover(path: string): Promise<void> {
 
   if (error) {
     throw new Error(`Could not delete cover: ${error.message}`);
+  }
+}
+
+// This pair closely mirrors uploadBookCover/removeBookCover. If I ever add two *more* Supabase storage functions, I'll adhere to DRY principles and
+// create generic functions.
+export async function uploadAvatar(userId: string, buffer: Buffer, mimeType: string): Promise<{ path: string; url: string }> {
+  const supabase = getSupabase();
+
+  const extension = EXTENSIONS[mimeType];
+  if (!extension) {
+    throw new Error(`Unsupported image type: ${mimeType}`);
+  }
+
+  const path = `${userId}/${randomUUID()}.${extension}`;
+
+  const { error } = await supabase.storage.from(AVATAR_BUCKET).upload(path, buffer, {
+    contentType: mimeType,
+    upsert: false,
+  });
+
+  if (error) {
+    throw new Error(`Could not upload avatar: ${error.message}`);
+  }
+
+  const { data } = supabase.storage.from(AVATAR_BUCKET).getPublicUrl(path);
+
+  return { path, url: data.publicUrl };
+}
+
+export async function removeAvatar(path: string): Promise<void> {
+  const supabase = getSupabase();
+
+  const { error } = await supabase.storage.from(AVATAR_BUCKET).remove([path]);
+
+  if (error) {
+    throw new Error(`Could not delete avatar: ${error.message}`);
   }
 }

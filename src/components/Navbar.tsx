@@ -2,10 +2,15 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter, usePathname } from 'next/navigation'; // This replaces useNavigate
 import { useBookSearch } from '@/hooks/useBookSearch';
 
-export default function Navbar() {
+interface NavbarProps {
+  profileImageUrl: string | null;
+}
+
+export default function Navbar({ profileImageUrl }: NavbarProps) {
   // With the hook now, the only local state the Navbar needs to manage itself is whether its own dropdown is visible
   const [isOpen, setIsOpen] = useState(false);
 
@@ -47,15 +52,15 @@ export default function Navbar() {
         {/* SEARCH FORM */}
         <form
           onSubmit={handleSubmit}
-          className="flex items-center rounded-md bg-[#EFEBE1] px-4 py-2 border border-transparent transition-all focus-within:border-[#424B2E] focus-within:ring-1 focus-within:ring-[#424B2E]"
+          className="flex items-center rounded-md bg-[#EFEBE1] px-4 py-2 md:px-5 md:py-2.5 border border-transparent transition-all focus-within:border-[#424B2E] focus-within:ring-1 focus-within:ring-[#424B2E]"
         >
           {/* SEARCH ICON & LOADING STATE */}
           <span className="text-[#5C613E] mr-3 opacity-70 flex items-center justify-center">
             {isSearching ? (
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#E5E0D8] border-t-current"></div>
+              <div className="h-4 w-4 md:h-5 md:w-5 animate-spin rounded-full border-2 border-[#E5E0D8] border-t-current"></div>
             ) : (
               <svg
-                className="w-4 h-4"
+                className="w-4 h-4 md:w-5 md:h-5"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -71,7 +76,7 @@ export default function Navbar() {
             )}
           </span>
           <input
-            className="w-full md:w-72 bg-transparent text-sm font-sans text-[#2C302E] outline-none placeholder:text-[#5C613E]"
+            className="w-full md:w-80 lg:w-96 bg-transparent text-sm md:text-base font-sans text-[#2C302E] outline-none placeholder:text-[#5C613E]"
             type="text"
             placeholder="Search the archives..."
             value={searchTerm}
@@ -84,23 +89,33 @@ export default function Navbar() {
         {/* PROFILE BUTTON */}
         <Link
           href='/profile'
-          className="group h-9 w-9 rounded-full bg-[#EFEBE1] border border-[#E5E0D8] text-[#5C613E] flex items-center justify-center transition-all duration-300 hover:bg-[#424B2E] hover:text-[#FCF9F2] hover:border-[#424B2E] shadow-sm"
+          className="group h-9 w-9 md:h-11 md:w-11 rounded-full overflow-hidden bg-[#EFEBE1] border border-[#E5E0D8] text-[#5C613E] flex items-center justify-center transition-all duration-300 hover:bg-[#424B2E] hover:text-[#FCF9F2] hover:border-[#424B2E] shadow-sm"
           title="Profile"
         >
-          <svg
-            className="w-4 h-4 transition-transform duration-300 group-hover:scale-110"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1.5}
-              d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+          {profileImageUrl?.startsWith('http') ? (
+            <Image
+              src={profileImageUrl}
+              alt="Your profile"
+              width={44}
+              height={44}
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
             />
-          </svg>
+          ) : (
+            <svg
+              className="w-4 h-4 md:w-5 md:h-5 transition-transform duration-300 group-hover:scale-110"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.5}
+                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+              />
+            </svg>
+          )}
         </Link>
 
         {/* THE DROPDOWN */}

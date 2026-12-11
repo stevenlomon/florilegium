@@ -4,6 +4,7 @@ import './globals.css';
 import Navbar from '@/components/Navbar';
 import Sidebar from '@/components/Sidebar';
 import BetaEmailBanner from '@/components/BetaEmailBanner';
+import { getCurrentUser } from '@/lib/auth';
 
 // Load the fonts exactly as specified in your UI Kit (Screenshot_2026-07-06_16-49-39.png)
 const ebGaramond = EB_Garamond({
@@ -29,7 +30,9 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const user = await getCurrentUser();
+
   return (
     // Putthing suppressHydrationWarning both in the html *and* in the body, just like in the PokémonCollection Next.js re-build
     <html lang="en" suppressHydrationWarning className={`${ebGaramond.variable} ${sourceSerif.variable} ${inter.variable} h-full antialiased`}>
@@ -41,7 +44,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <div className="flex flex-1 flex-col">
 
           {/* Top Navbar for Search and Profile */}
-          < Navbar />
+          <Navbar profileImageUrl={user?.profile_image_url ?? null} />
 
           <BetaEmailBanner />
 

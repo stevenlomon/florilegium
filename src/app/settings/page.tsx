@@ -14,11 +14,6 @@ export default async function SettingsPage() {
     redirect('/login');
   }
 
-  // Format the joined_at string into an elegant, readable date
-  const memberSince = user.joined_at 
-    ? new Date(user.joined_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-    : 'Unknown';
-
   return (
     <div className="min-h-screen max-w-7xl mx-auto px-8 py-12">
       {/* HEADER */}
@@ -36,10 +31,9 @@ export default async function SettingsPage() {
             Account Details
           </h2>
           {/* We now pass the user data into the Client Component */}
-          <AccountDetailsSection 
+          <AccountDetailsSection
             initialUsername={user.username}
             initialFirstName={user.first_name || ''}
-            memberSince={memberSince}
           />
         </section>
 
