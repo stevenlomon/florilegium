@@ -188,7 +188,7 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags, o
               type="button"
               onClick={onPrev}
               aria-label="Previous book"
-              className="hidden md:flex absolute top-1/2 -translate-y-1/2 -left-9 w-9 h-20 items-center justify-center rounded-l-xl rounded-r-none border-y border-l border-[#E5E0D8] bg-[#FCF9F2] shadow-sm text-[#424B2E] hover:text-[#2C302E] transition-colors"
+              className="hidden md:flex absolute top-1/2 -translate-y-1/2 -left-9 w-9 h-36 items-center justify-center rounded-l-xl rounded-r-none border-y border-l border-[#E5E0D8] bg-[#FCF9F2] shadow-sm text-[#424B2E] hover:text-[#2C302E] transition-colors"
             >
               <svg className="h-14 w-auto" fill="none" stroke="currentColor" viewBox="0 0 12 44"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 3 L3 22 L10 41" /></svg>
             </button>
@@ -198,7 +198,7 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags, o
               type="button"
               onClick={onNext}
               aria-label="Next book"
-              className="hidden md:flex absolute top-1/2 -translate-y-1/2 -right-9 w-9 h-20 items-center justify-center rounded-r-xl rounded-l-none border-y border-r border-[#E5E0D8] bg-[#FCF9F2] shadow-sm text-[#424B2E] hover:text-[#2C302E] transition-colors"
+              className="hidden md:flex absolute top-1/2 -translate-y-1/2 -right-9 w-9 h-36 items-center justify-center rounded-r-xl rounded-l-none border-y border-r border-[#E5E0D8] bg-[#FCF9F2] shadow-sm text-[#424B2E] hover:text-[#2C302E] transition-colors"
             >
               <svg className="h-14 w-auto" fill="none" stroke="currentColor" viewBox="0 0 12 44"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2 3 L9 22 L2 41" /></svg>
             </button>
