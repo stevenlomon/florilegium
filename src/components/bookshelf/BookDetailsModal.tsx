@@ -25,7 +25,7 @@ interface BookDetailsModalProps {
   hasNext: boolean;
 }
 
-export default function BookDetailsModal({ isOpen, onClose, book, allUserTags }: BookDetailsModalProps) {
+export default function BookDetailsModal({ isOpen, onClose, book, allUserTags, onPrev, onNext, hasPrev, hasNext }: BookDetailsModalProps) {
   // Edition Switching state
   const [isEditionModalOpen, setIsEditionModalOpen] = useState(false);
   const [isUpdatingEdition, setIsUpdatingEdition] = useState(false);
@@ -182,7 +182,28 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags }:
   return (
     <>
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#2C302E]/40 backdrop-blur-sm p-4">
-        <div className="w-full max-w-4xl bg-[#FCF9F2] rounded-lg shadow-xl flex flex-col max-h-[90vh] overflow-hidden border border-[#E5E0D8]">
+        <div className="relative w-full max-w-4xl">
+          {hasPrev && (
+            <button
+              type="button"
+              onClick={onPrev}
+              aria-label="Previous book"
+              className="hidden md:flex absolute top-1/2 -translate-y-1/2 -left-9 w-9 h-20 items-center justify-center rounded-l-xl rounded-r-none border-y border-l border-[#E5E0D8] bg-[#FCF9F2] shadow-sm text-[#424B2E] hover:text-[#2C302E] transition-colors"
+            >
+              <svg className="h-14 w-auto" fill="none" stroke="currentColor" viewBox="0 0 12 44"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 3 L3 22 L10 41" /></svg>
+            </button>
+          )}
+          {hasNext && (
+            <button
+              type="button"
+              onClick={onNext}
+              aria-label="Next book"
+              className="hidden md:flex absolute top-1/2 -translate-y-1/2 -right-9 w-9 h-20 items-center justify-center rounded-r-xl rounded-l-none border-y border-r border-[#E5E0D8] bg-[#FCF9F2] shadow-sm text-[#424B2E] hover:text-[#2C302E] transition-colors"
+            >
+              <svg className="h-14 w-auto" fill="none" stroke="currentColor" viewBox="0 0 12 44"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2 3 L9 22 L2 41" /></svg>
+            </button>
+          )}
+          <div className="w-full bg-[#FCF9F2] rounded-lg shadow-xl flex flex-col max-h-[90vh] overflow-hidden border border-[#E5E0D8]">
 
           {/* HEADER: Cover, Title, Status, & Rating */}
           <div className="flex gap-4 md:gap-6 p-5 md:p-8 border-b border-[#E5E0D8] bg-white relative shrink-0">
@@ -336,6 +357,7 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags }:
             </div>
 
           </div>
+        </div>
         </div>
       </div>
 
