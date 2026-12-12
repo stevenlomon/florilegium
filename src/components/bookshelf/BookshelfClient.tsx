@@ -258,6 +258,32 @@ export default function BookshelfClient({ initialBooks, allUserTags }: Bookshelf
     }
   });
 
+  // Let's dive into this and unpack. The key is index based thinking. We start at 0, not 1. Easy to forget haha
+  // We let -1 represent both "nothing is selected" and "the selected book isn't in the current filtered/sorted list"
+  const currentIndex = selectedBookId
+    ? sortedBooks.findIndex(b => b.bookshelf_item_id === selectedBookId)
+    : -1;
+  const hasPrev = currentIndex > 0; // We start at 0. If we make to the second item at index 1, we are guaranteed to have a previous item!
+  const hasNext = currentIndex !== -1 && currentIndex < sortedBooks.length - 1; 
+
+  const goToPrevBook = () => {
+    if (!hasPrev) return;
+    setSelectedBookId(sortedBooks[currentIndex - 1].bookshelf_item_id);
+  };
+
+  // The reason that goToNextBook is longer than goToPrevBook has nothing to do with stepping out of bounds (my 
+  // brain goes to checking null pointers when implementing linked lists in C++ many many years ago haha); that's 
+  // taken care of by the two symmetrical return statements.
+  // The reason has to do with pagination and the rendered window. I can't say that I fully understand it yet. 
+  // In Claude's words: "It's that next can walk past the edge of what's currently rendered on screen, which is a 
+  // totally separate thing from array bounds." I'll let that marinade and move on
+  const goToNextBook = () => {
+    if (!hasNext) return;
+    const nextIndex = currentIndex + 1;
+    setSelectedBookId(sortedBooks[nextIndex].bookshelf_item_id);
+    if (nextIndex >= visibleCount) setVisibleCount(prev => Math.max(prev, nextIndex + 1));
+  };
+
   const handleRenameTag = async (tagId: number) => {
     const trimmed = editingTagName.trim();
     if (!trimmed) return;
@@ -672,6 +698,10 @@ export default function BookshelfClient({ initialBooks, allUserTags }: Bookshelf
         onClose={() => setSelectedBookId(null)}
         book={selectedBook}
         allUserTags={allUserTags}
+        onPrev={goToPrevBook}
+        onNext={goToNextBook}
+        hasPrev={hasPrev}
+        hasNext={hasNext}
       />
     </div>
   )

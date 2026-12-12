@@ -19,6 +19,10 @@ interface BookDetailsModalProps {
   onClose: () => void;
   book: BookshelfItem | null;
   allUserTags: Tag[];
+  onPrev: () => void;
+  onNext: () => void;
+  hasPrev: boolean;
+  hasNext: boolean;
 }
 
 export default function BookDetailsModal({ isOpen, onClose, book, allUserTags }: BookDetailsModalProps) {
