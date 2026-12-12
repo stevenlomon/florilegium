@@ -13,15 +13,20 @@ import ReviewSection from './ReviewSection';
 import JourneyTimeline from './JourneyTimeline';
 import EditionSwitcherModal from '../shared/EditionSwitcherModal';
 import TagSection from './TagSection';
+import { SWIPE_THRESHOLD_PX } from '@/lib/constants';
 
 interface BookDetailsModalProps {
   isOpen: boolean;
   onClose: () => void;
   book: BookshelfItem | null;
   allUserTags: Tag[];
+  onPrev: () => void;
+  onNext: () => void;
+  hasPrev: boolean;
+  hasNext: boolean;
 }
 
-export default function BookDetailsModal({ isOpen, onClose, book, allUserTags }: BookDetailsModalProps) {
+export default function BookDetailsModal({ isOpen, onClose, book, allUserTags, onPrev, onNext, hasPrev, hasNext }: BookDetailsModalProps) {
   // Edition Switching state
   const [isEditionModalOpen, setIsEditionModalOpen] = useState(false);
   const [isUpdatingEdition, setIsUpdatingEdition] = useState(false);
@@ -41,8 +46,24 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags }:
   // New state for tracking image loading errors
   const [imageFailed, setImageFailed] = useState(false);
 
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
   // Our new useEscapeKey custom hook! Simply listens for changes in the isOpen state
   useEscapeKey(onClose, isOpen);
+
+  // Simple useEffect and no custom hook for the left/right keyboard key since this is the 
+  // only place in the app it is used. For now!
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleArrowKeys = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return;
+      if (e.key === 'ArrowLeft' && hasPrev) onPrev();
+      else if (e.key === 'ArrowRight' && hasNext) onNext();
+    };
+    document.addEventListener('keydown', handleArrowKeys);
+    return () => document.removeEventListener('keydown', handleArrowKeys);
+  }, [isOpen, hasPrev, hasNext, onPrev, onNext]);
 
   const router = useRouter(); // For router.refresh()! Also needs to placed here; hooks must be called before any if statements! I didn't know this!
 
@@ -51,6 +72,28 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags }:
   const displayTitle = book.display_title ?? book.title;
   const displayAuthor = book.display_author ?? book.author;
   const displayYear = book.original_year ?? book.first_publish_year;
+
+  // I'm saving the swipe mechanics deep dive for another day. 
+  // For now, I will allow myself the luxury of "I don't know how, but it works"
+  const handleTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    touchStartRef.current = { x: t.clientX, y: t.clientY };
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!start) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) < SWIPE_THRESHOLD_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    if (dx < 0) {
+      if (hasNext) onNext();
+    } else {
+      if (hasPrev) onPrev();
+    }
+  };
 
   // The function to talk to our newly created user rating PATCH route
   const handleRatingUpdate = async (newRating: number | null) => {
@@ -178,7 +221,32 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags }:
   return (
     <>
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#2C302E]/40 backdrop-blur-sm p-4">
-        <div className="w-full max-w-4xl bg-[#FCF9F2] rounded-lg shadow-xl flex flex-col max-h-[90vh] overflow-hidden border border-[#E5E0D8]">
+        <div className="relative w-full max-w-4xl">
+          {hasPrev && (
+            <button
+              type="button"
+              onClick={onPrev}
+              aria-label="Previous book"
+              className="hidden md:flex absolute top-1/2 -translate-y-1/2 -left-9 w-9 h-36 items-center justify-center rounded-l-xl rounded-r-none border-y border-l border-[#E5E0D8] bg-[#FCF9F2] shadow-sm text-[#424B2E] hover:text-[#2C302E] transition-colors"
+            >
+              <svg className="h-14 w-auto" fill="none" stroke="currentColor" viewBox="0 0 12 44"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 3 L3 22 L10 41" /></svg>
+            </button>
+          )}
+          {hasNext && (
+            <button
+              type="button"
+              onClick={onNext}
+              aria-label="Next book"
+              className="hidden md:flex absolute top-1/2 -translate-y-1/2 -right-9 w-9 h-36 items-center justify-center rounded-r-xl rounded-l-none border-y border-r border-[#E5E0D8] bg-[#FCF9F2] shadow-sm text-[#424B2E] hover:text-[#2C302E] transition-colors"
+            >
+              <svg className="h-14 w-auto" fill="none" stroke="currentColor" viewBox="0 0 12 44"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2 3 L9 22 L2 41" /></svg>
+            </button>
+          )}
+          <div
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+            className="w-full bg-[#FCF9F2] rounded-lg shadow-xl flex flex-col max-h-[90vh] overflow-hidden border border-[#E5E0D8]"
+          >
 
           {/* HEADER: Cover, Title, Status, & Rating */}
           <div className="flex gap-4 md:gap-6 p-5 md:p-8 border-b border-[#E5E0D8] bg-white relative shrink-0">
@@ -332,6 +400,7 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags }:
             </div>
 
           </div>
+        </div>
         </div>
       </div>
 
