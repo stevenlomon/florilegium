@@ -51,6 +51,20 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags, o
   // Our new useEscapeKey custom hook! Simply listens for changes in the isOpen state
   useEscapeKey(onClose, isOpen);
 
+  // Simple useEffect and no custom hook for the left/right keyboard key since this is the 
+  // only place in the app it is used. For now!
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleArrowKeys = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return;
+      if (e.key === 'ArrowLeft' && hasPrev) onPrev();
+      else if (e.key === 'ArrowRight' && hasNext) onNext();
+    };
+    document.addEventListener('keydown', handleArrowKeys);
+    return () => document.removeEventListener('keydown', handleArrowKeys);
+  }, [isOpen, hasPrev, hasNext, onPrev, onNext]);
+
   const router = useRouter(); // For router.refresh()! Also needs to placed here; hooks must be called before any if statements! I didn't know this!
 
   if (!isOpen || !book) return null;
