@@ -266,6 +266,8 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags, o
                       alt={book.title}
                       fill
                       sizes='96px' // To silence "[browser] Image with src "https://covers.openlibrary.org/b/id/10590366-L.jpg" has "fill" but is missing "sizes" prop. Please add it to improve page performance." warning
+                      loading="eager"
+                      fetchPriority="high"
                       className="object-cover"
                       onError={() => setImageFailed(true)}
                     />
