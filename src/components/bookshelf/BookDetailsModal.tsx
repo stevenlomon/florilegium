@@ -13,6 +13,7 @@ import ReviewSection from './ReviewSection';
 import JourneyTimeline from './JourneyTimeline';
 import EditionSwitcherModal from '../shared/EditionSwitcherModal';
 import TagSection from './TagSection';
+import { SWIPE_THRESHOLD_PX } from '@/lib/constants';
 
 interface BookDetailsModalProps {
   isOpen: boolean;
@@ -45,6 +46,8 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags, o
   // New state for tracking image loading errors
   const [imageFailed, setImageFailed] = useState(false);
 
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
   // Our new useEscapeKey custom hook! Simply listens for changes in the isOpen state
   useEscapeKey(onClose, isOpen);
 
@@ -55,6 +58,28 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags, o
   const displayTitle = book.display_title ?? book.title;
   const displayAuthor = book.display_author ?? book.author;
   const displayYear = book.original_year ?? book.first_publish_year;
+
+  // I'm saving the swipe mechanics deep dive for another day. 
+  // For now, I will allow myself the luxury of "I don't know how, but it works"
+  const handleTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    touchStartRef.current = { x: t.clientX, y: t.clientY };
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!start) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) < SWIPE_THRESHOLD_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    if (dx < 0) {
+      if (hasNext) onNext();
+    } else {
+      if (hasPrev) onPrev();
+    }
+  };
 
   // The function to talk to our newly created user rating PATCH route
   const handleRatingUpdate = async (newRating: number | null) => {
@@ -203,7 +228,11 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags, o
               <svg className="h-14 w-auto" fill="none" stroke="currentColor" viewBox="0 0 12 44"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2 3 L9 22 L2 41" /></svg>
             </button>
           )}
-          <div className="w-full bg-[#FCF9F2] rounded-lg shadow-xl flex flex-col max-h-[90vh] overflow-hidden border border-[#E5E0D8]">
+          <div
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+            className="w-full bg-[#FCF9F2] rounded-lg shadow-xl flex flex-col max-h-[90vh] overflow-hidden border border-[#E5E0D8]"
+          >
 
           {/* HEADER: Cover, Title, Status, & Rating */}
           <div className="flex gap-4 md:gap-6 p-5 md:p-8 border-b border-[#E5E0D8] bg-white relative shrink-0">
