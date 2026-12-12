@@ -13,7 +13,8 @@ import { Pool } from 'pg';
 const globalForPg = global as unknown as { pgPool: Pool }; // I've never seen two `as` but it's called Double Casting. We go straight from `obejct` -> `{ pgPool: Pool }`, we need a "clean slate" first which is `as unknown`. "TypeScript, forget everything you know about this object."
 
 // This remains mostly unchanged compared to the Biscord code..
-export const pool = 
+const isNewPool = !globalForPg.pgPool;
+export const pool =
 globalForPg.pgPool || new Pool({ // ..except for this. Check the global object and create a new Pool only as fallback
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false }, // Supabase's Supavisor pooler uses a certificate Node.js can't fully verify; connection is still encrypted. This is Supabase's own recommended approach for their transaction pooler.
@@ -24,7 +25,14 @@ globalForPg.pgPool || new Pool({ // ..except for this. Check the global object a
   // handles the traffic to the server with my current user count. Until the user count and concurrent request grows!
   idleTimeoutMillis: 10000, // Close idle clients after 10 seconds so they don't hold slots open
   connectionTimeoutMillis: 5000, // Return an error after 5 seconds if connection fails
+  keepAlive: true,
 });
+
+if (isNewPool) {
+  pool.on('error', (err) => {
+    console.error('Unexpected error on idle PostgreSQL client', err);
+  });
+}
 
 // We only use the global escape hatch in development because we have to in order to survive Hot Module Replacement. Never in production
 if (process.env.NODE_ENV !== 'production') {
