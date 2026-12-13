@@ -430,6 +430,11 @@ export default function BookshelfClient({ initialBooks, allUserTags }: Bookshelf
       {/* GRID + TAG SIDEBAR */}
       <div className="flex gap-6">
         <div className="flex-1 min-w-0 flex flex-col gap-8">
+          {selectedTags.length > 0 && (
+            <p className="-mt-4 -mb-5 font-sans text-sm text-[#5C613E]/70">
+              {filteredBooks.length} {filteredBooks.length === 1 ? 'match' : 'matches'}
+            </p>
+          )}
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6">
         {sortedBooks.slice(0, visibleCount).map((book, index) => { // Grab the index for the `priority` property in the Image component (to silence a warning, see below)
 
