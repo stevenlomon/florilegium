@@ -53,6 +53,7 @@ export async function getDetailedBookshelf(): Promise<BookshelfItem[]> {
     // UPDATE: We also now have a *fourth* COALESCE clause for the tags haha! I will take Claude's word for it: it will still work smoothly, Postgres
     // handles this efficiently. `DISTINCT jsonb_build_object` also prevents massive Cartesian products. If we start seeing slow page loads on the
     // bookshelf is when we'd start to want considering optimizing by doing something like moving tags into a correlated subquery. No pre-optimization
+    // UPDATE: Now also grabbing page_count_exact and custom_page_count for the Closest to Finishing sorting
     text: `
       SELECT
         bi.id AS bookshelf_item_id,
@@ -72,6 +73,8 @@ export async function getDetailedBookshelf(): Promise<BookshelfItem[]> {
         b.display_title,
         b.display_author,
         COALESCE(b.page_count_estimate, CASE WHEN b.page_count_exact IS NOT NULL THEN GREATEST(50, ROUND(b.page_count_exact / 50.0) * 50) END) AS page_count_estimate, -- In order to sort by it! Now grabs page_count_estimate falling back to page_count_exact rounded to nearest 50; NULL when both are missing
+        b.page_count_exact,
+        bi.custom_page_count,
         COALESCE(
           json_agg(
             DISTINCT jsonb_build_object(

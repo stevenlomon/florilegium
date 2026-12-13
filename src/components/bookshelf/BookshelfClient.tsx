@@ -39,6 +39,7 @@ const SORT_OPTIONS = [
   { id: 'rating-asc', label: 'Rating (Lowest)' },
   { id: 'est-page-count-desc', label: 'Estimated Page Count (Highest)' },
   { id: 'est-page-count-asc', label: 'Estimated Page Count (Lowest)' },
+  { id: 'closest-finishing', label: 'Closest to Finishing' },
   { id: 'recs-desc', label: 'Most Recommended' },
 ];
 
@@ -81,6 +82,27 @@ const getLatestFinishedAt = (book: BookshelfItem): number | null => {
   }
 
   return latest === -Infinity ? null : latest;
+};
+
+// We use all the data that the server has already fetched (now including page_count_exact and 
+// custom_page_count) to compute everything needed for Closest to Finishing sorting
+const IN_PROGRESS_STATUS_IDS = [2, 4, 5];
+
+const isInProgress = (book: BookshelfItem): boolean => IN_PROGRESS_STATUS_IDS.includes(Number(book.status_id));
+
+const getCurrentPage = (book: BookshelfItem): number => {
+  if (!book.journeys || book.journeys.length === 0) return 0;
+  let latest = book.journeys[0];
+  for (const journey of book.journeys) {
+    if (journey.iteration >= latest.iteration) latest = journey;
+  }
+  return latest.current_page ?? 0;
+};
+
+const getFinishingRatio = (book: BookshelfItem): number => {
+  const total = book.custom_page_count ?? book.page_count_exact ?? book.page_count_estimate ?? 0;
+  if (total <= 0) return 0;
+  return getCurrentPage(book) / total;
 };
 
 export default function BookshelfClient({ initialBooks, allUserTags }: BookshelfClientProps) {
@@ -252,6 +274,13 @@ export default function BookshelfClient({ initialBooks, allUserTags }: Bookshelf
         if (!aCount) return 1;
         if (!bCount) return -1;
         return aCount - bCount;
+      }
+      case 'closest-finishing': {
+        const aProg = isInProgress(a);
+        const bProg = isInProgress(b);
+        if (aProg !== bProg) return aProg ? -1 : 1;
+        if (aProg && bProg) return getFinishingRatio(b) - getFinishingRatio(a);
+        return new Date(b.added_at).getTime() - new Date(a.added_at).getTime();
       }
       case 'recs-desc': return b.recommendation_context.length - a.recommendation_context.length;
       default: return 0;
