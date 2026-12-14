@@ -160,27 +160,10 @@ export default function Sidebar() {
         })}
       </nav>
 
-      {/* 3. BOTTOM SECTION: Actions & Footer */}
+      {/* 3. BOTTOM SECTION: Footer */}
       <div className="px-6 pb-6 mt-auto">
-        {/* Begin Session Button; wrapped in a relative container to position our tooltip */}
-        <div className="group relative w-full mb-6">
-
-          {/* 1. The Muted Button */}
-          <button
-            type="button"
-            disabled
-            className="w-full flex items-center justify-center gap-2 bg-[#5C613E]/20 text-[#5C613E]/60 font-sans text-xs font-bold tracking-wider uppercase py-3 px-4 rounded-md cursor-not-allowed transition-all duration-300"
-          >
-            <span>▶</span> Start Reading Session
-          </button>
-
-          {/* 2. The Elegant "Coming Soon" Tooltip */}
-          <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 whitespace-nowrap rounded bg-[#2C302E] px-3 py-1.5 text-[10px] font-sans font-bold tracking-widest text-[#FCF9F2] uppercase opacity-0 transition-all duration-300 transform translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 shadow-md">
-            Coming soon 🌱
-            {/* Tiny tooltip arrow pointing down */}
-            <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-[#2C302E]" />
-          </div>
-
+        <div className="mb-8 px-1" aria-hidden="true">
+          <div className="h-px w-full bg-[#E5E0D8]" />
         </div>
 
         {/* Help & Privacy Links */}
