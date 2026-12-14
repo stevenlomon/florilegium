@@ -1,7 +1,8 @@
 # Florilegium
 
-> **Status:** Out of Beta! Live now at [florilegium.page](https://florilegium.page) without the beta subdomain
-> **Next feature to be built out:** Friend system and public facing read-only versions of the Profile page and User Bookshelves
+**Status:** Out of Beta! Live now at [florilegium.page](https://florilegium.page) without the beta subdomain
+
+**Next feature to be built out:** Friend system and public facing read-only versions of the Profile page and User Bookshelves
 
 ## Product Philosophy & Aesthetic Identity
 
