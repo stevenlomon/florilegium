@@ -113,6 +113,7 @@ export interface User {
   profile_image_url: string | null;
   favorite_quote: string | null; // Attribution not demanded. Those curious enough will look up where it's from 🌿
   joined_at: string;
+  default_session_minutes: number; // Never null. User preference first hand, fallback to default 10
 }
 
 export type ProfileFavoriteCategory = 'reading_experience' | 'author' | 'content_creator';
