@@ -4,6 +4,8 @@ import LogoutButton from '@/components/settings/LogoutButton';
 import AccountDetailsSection from '@/components/settings/AccountSettingsSection';
 import DismantleAccountButton from '@/components/settings/DismantleAccountButton';
 import ChangePasswordSection from '@/components/settings/ChangePasswordSection';
+import DefaultSessionMinutesSection from '@/components/settings/DefaultSessionMinutesSection';
+import { READING_SESSION_DEFAULT_MINUTES } from '@/lib/constants';
 
 export const dynamic = 'force-dynamic'; // Signals to Next.js that this page is server-rendered per request!
 
@@ -42,7 +44,10 @@ export default async function SettingsPage() {
           <h2 className="font-sans text-xs font-bold tracking-widest uppercase text-[#5C613E] mb-4 pl-1">
             Reading Preferences
           </h2>
-          <div className="bg-white/50 border border-[#E5E0D8] rounded-md shadow-sm">
+          <div className="bg-white/50 border border-[#E5E0D8] rounded-md shadow-sm overflow-hidden">
+            <DefaultSessionMinutesSection
+              initialMinutes={user.default_session_minutes ?? READING_SESSION_DEFAULT_MINUTES}
+            />
             <div className="p-6 md:p-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 opacity-70">
               <div className="max-w-md">
                 <p className="font-sans text-sm font-semibold text-[#2C302E]">Default Shelving Action</p>
