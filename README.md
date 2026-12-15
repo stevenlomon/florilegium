@@ -75,12 +75,12 @@ npm run dev
 *The garden will be open at `http://localhost:3000`.*
 
 ## Screenshots
-<img width="1891" height="827" alt="image" src="https://github.com/user-attachments/assets/415da87e-0066-44cc-b66b-2184371a7cab" />
-<img width="1891" height="827" alt="image" src="https://github.com/user-attachments/assets/12b8337c-8203-404c-8da0-eeb6765b367b" />
-<img width="1891" height="827" alt="image" src="https://github.com/user-attachments/assets/c88578b7-9605-40a8-8bdd-565927922909" />
-<img width="1891" height="827" alt="image" src="https://github.com/user-attachments/assets/d3f43cbd-e683-4eaa-a077-9a180e61d00f" />
-<img width="1891" height="827" alt="image" src="https://github.com/user-attachments/assets/6f2eb660-ec01-4135-9861-b6fa09ae164a" />
-<img width="1891" height="827" alt="image" src="https://github.com/user-attachments/assets/2a8ba292-28b7-41ff-baf7-d394b44c9c0b" />
+<img width="1884" height="922" alt="Screenshot_2026-12-15_19-16-59" src="https://github.com/user-attachments/assets/98c8ddaa-46b5-4a7d-b160-262e99d38d6a" />
+<img width="1884" height="922" alt="Screenshot_2026-12-15_19-17-20" src="https://github.com/user-attachments/assets/4cc1f4af-1e8e-4f82-9bdd-04b6fe7093fc" />
+<img width="1884" height="922" alt="image" src="https://github.com/user-attachments/assets/4a92eee2-caa0-4db0-88df-18de613db236" />
+<img width="1884" height="922" alt="image" src="https://github.com/user-attachments/assets/8b0ad5eb-f71a-4fcc-897e-7b0339dec875" />
+<img width="1884" height="922" alt="image" src="https://github.com/user-attachments/assets/1a3fb9ab-ac98-4625-b7c1-13d5ce4a091b" />
+<img width="1884" height="922" alt="image" src="https://github.com/user-attachments/assets/ed910c01-ffc6-4733-8301-c4c894a07cd9" />
 <img width="1880" height="918" alt="Screenshot_2026-08-19_01-41-31" src="https://github.com/user-attachments/assets/830c5cec-18ed-4590-a2a0-6f3bb81e765e" />
 <img width="1880" height="918" alt="Screenshot_2026-08-19_01-42-01" src="https://github.com/user-attachments/assets/b6460946-9e8b-4fd5-b134-019426177b89" />
 
