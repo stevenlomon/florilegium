@@ -4,8 +4,10 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { useReadingSession } from '@/components/sessions/ReadingSessionProvider';
 
 export default function Sidebar() {
+  const { openSession } = useReadingSession();
   // New state to make the sidebar "slide-able"
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname(); // To clearly see which sidebar item is active!
@@ -165,6 +167,7 @@ export default function Sidebar() {
         <div className="w-full mb-6">
           <button
             type="button"
+            onClick={openSession} // The onClick. Call the openSession function from the new hook! 
             className="w-full flex items-center justify-center gap-2 bg-[#424B2E] text-[#FCF9F2] font-sans text-xs font-bold tracking-wider uppercase py-3 px-4 rounded-md hover:bg-[#5C613E] transition-colors"
           >
             <span>▶</span> Start Reading Session
