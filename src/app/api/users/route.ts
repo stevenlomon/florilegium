@@ -4,6 +4,17 @@ import bcrypt from 'bcrypt';
 import { getCurrentUser } from '@/lib/auth';
 import { createVerificationToken } from '@/lib/tokens';
 import { sendVerificationEmail } from '@/lib/email';
+import { READING_SESSION_PRESETS_MINUTES } from '@/lib/constants';
+
+// Small validator helper and TypeScript type guard to ensure valid session length
+function isSessionPreset(
+  value: unknown
+): value is (typeof READING_SESSION_PRESETS_MINUTES)[number] {
+  return (
+    typeof value === 'number' &&
+    (READING_SESSION_PRESETS_MINUTES as readonly number[]).includes(value)
+  );
+}
 
 export async function POST(req: Request) {
   try {
@@ -100,7 +111,8 @@ export async function POST(req: Request) {
   }
 };
 
-// PATCH route for updating username and first_name (Display Name)
+// PATCH route for updating username and first_name (Display Name),
+// or default_session_minutes alone for Reading Preferences.
 export async function PATCH(req: Request) {
   try {
     const user = await getCurrentUser();
@@ -110,7 +122,35 @@ export async function PATCH(req: Request) {
     }
 
     const body = await req.json();
-    const { username, first_name } = body;
+    const { username, first_name, default_session_minutes } = body;
+
+    if (
+      default_session_minutes !== undefined &&
+      username === undefined &&
+      first_name === undefined
+    ) {
+      if (!isSessionPreset(default_session_minutes)) {
+        return NextResponse.json(
+          { error: "default_session_minutes must be one of 5, 10, 20, or 25." },
+          { status: 400 }
+        );
+      }
+
+      const preferenceRes = await pool.query(
+        `
+          UPDATE "User"
+          SET default_session_minutes = $1
+          WHERE id = $2
+          RETURNING id, default_session_minutes
+        `,
+        [default_session_minutes, user.id]
+      );
+
+      return NextResponse.json({
+        success: "ok",
+        data: preferenceRes.rows[0],
+      });
+    }
 
     // Guardrail 1: Username & Display Name validation
     if (!username || username.trim().length < 3) {
