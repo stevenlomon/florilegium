@@ -160,10 +160,15 @@ export default function Sidebar() {
         })}
       </nav>
 
-      {/* 3. BOTTOM SECTION: Footer */}
+      {/* 3. BOTTOM SECTION: Actions & Footer */}
       <div className="px-6 pb-6 mt-auto">
-        <div className="mb-8 px-1" aria-hidden="true">
-          <div className="h-px w-full bg-[#E5E0D8]" />
+        <div className="w-full mb-6">
+          <button
+            type="button"
+            className="w-full flex items-center justify-center gap-2 bg-[#424B2E] text-[#FCF9F2] font-sans text-xs font-bold tracking-wider uppercase py-3 px-4 rounded-md hover:bg-[#5C613E] transition-colors"
+          >
+            <span>▶</span> Start Reading Session
+          </button>
         </div>
 
         {/* Help & Privacy Links */}
