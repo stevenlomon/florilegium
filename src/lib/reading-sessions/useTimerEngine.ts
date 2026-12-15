@@ -33,7 +33,10 @@ function readHydratedState(initialSeconds: number) {
   return createSessionTimerState(initialSeconds);
 }
 
-export function useTimerEngine(initialSeconds: number) {
+export function useTimerEngine(
+  initialSeconds: number,
+  options?: { onComplete?: () => void } // New optional callback that the modal will pass when the timer is created
+) {
   // Original: both intention + seconds → PAUSED. Here: active flag + seconds.
   const [state, dispatch] = useReducer(
     sessionTimerReducer,
@@ -44,9 +47,16 @@ export function useTimerEngine(initialSeconds: number) {
   const endTimeRef = useRef<number | null>(null);
   const initialSecondsRef = useRef(initialSeconds);
 
+  // We keep the latest onComplete in a ref so the interval can call it when time hits zero
+  const onCompleteRef = useRef(options?.onComplete);
+
   useEffect(() => {
     initialSecondsRef.current = initialSeconds;
   }, [initialSeconds]);
+
+  useEffect(() => {
+    onCompleteRef.current = options?.onComplete;
+  }, [options?.onComplete]);
 
   useEffect(() => {
     if (state.status !== SESSION_TIMER_STATES.RUNNING) return;
@@ -63,6 +73,7 @@ export function useTimerEngine(initialSeconds: number) {
         dispatch({ type: SESSION_TIMER_ACTIONS.FINISH_TIMER });
         StorageManager.clearSession();
         AudioEngine.playDing();
+        onCompleteRef.current?.();
       }
     }, 1000);
 
