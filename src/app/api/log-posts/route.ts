@@ -14,28 +14,76 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
-    const { reading_journey_id, notes, note_type, pages_read } = body;
+    
+    // Updated for Reading Sessions Timer integration!
+    const {
+      reading_journey_id,
+      notes,
+      note_type,
+      pages_read,
+      intended_minutes,
+      minutes_logged,
+    } = body;
 
-    if (!reading_journey_id || !notes) {
+    if (!reading_journey_id) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
-    // Input data validation
-    const trimmedNotes = notes.trim();
-    if (!trimmedNotes) {
-      return NextResponse.json({ error: "Notes cannot be empty" }, { status: 400 });
+    const resolvedNoteType = note_type || 'general'; 
+    const isSession = resolvedNoteType === 'session'; // Did this note come from a Reading Session?
+
+    // The new `typeof` guard here is what makes optional session notes safe
+    const trimmedNotes = typeof notes === 'string' ? notes.trim() : '';
+
+    if (!isSession) {
+      if (!notes || !trimmedNotes) {
+        return NextResponse.json({ error: "Notes cannot be empty" }, { status: 400 });
+      }
+    } else {
+      // For v1, a "Reading Session" is just a "special log post with timed presence"
+      if (
+        typeof minutes_logged !== 'number' ||
+        !Number.isFinite(minutes_logged) ||
+        minutes_logged < 0 ||
+        typeof intended_minutes !== 'number' ||
+        !Number.isFinite(intended_minutes) ||
+        intended_minutes <= 0
+      ) {
+        return NextResponse.json(
+          { error: "Session log posts require minutes_logged and intended_minutes" },
+          { status: 400 }
+        );
+      }
     }
 
     const newLogId = crypto.randomUUID();
 
+    // All of this updated to include intended_minutes and minutes_logged now 
     const query = {
-      // name: 'insert-reading-log-post',
       text: `
-        INSERT INTO "Reading_Log_Post" (id, user_id, reading_journey_id, notes, note_type, pages_read)
-        VALUES ($1, $2, $3, $4, $5, $6)
+        INSERT INTO "Reading_Log_Post" (
+          id,
+          user_id,
+          reading_journey_id,
+          notes,
+          note_type,
+          pages_read,
+          intended_minutes,
+          minutes_logged
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
         RETURNING *
       `,
-      values: [newLogId, user.id, reading_journey_id, trimmedNotes, note_type || 'general', pages_read ?? null]
+      values: [
+        newLogId,
+        user.id,
+        reading_journey_id,
+        trimmedNotes,
+        resolvedNoteType,
+        pages_read ?? null,
+        isSession ? intended_minutes : null,
+        isSession ? minutes_logged : null,
+      ],
     };
 
     const res = await pool.query(query);
