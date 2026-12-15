@@ -5,3 +5,5 @@ export const MAX_EDITIONS_FOR_EDITION_SWITCHER = 200;   // Deep dive when user e
 export const COLLAPSED_TAGS_LIMIT = 6; // Changed from 10 to 6 for now, let's see how it feels in production!
 export const PROFILE_FAVORITE_SUBTITLE_MAX = 250;
 export const SWIPE_THRESHOLD_PX = 60; // A swipe must travel ≥60px to count
+export const READING_SESSION_PRESETS_MINUTES = [5, 10, 20, 25] as const; // Intentionally not [5, 10, 15, 20] or [5, 10, 15, 20, 25] for reasons discuessed in the Issue
+export const READING_SESSION_DEFAULT_MINUTES = 10; // The hard coded default shown when booting up the timer for the first time. Will be re-visited when we implement the User Preference and used as a fallback!
