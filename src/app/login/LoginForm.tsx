@@ -1,7 +1,6 @@
 'use client'; // The only user interactive part of the Login Page. Needs to use `useState` and this it needs 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
 export default function LoginForm() {
@@ -11,8 +10,6 @@ export default function LoginForm() {
   // We use state variables for these rather than Loading.tsx and Error.tsx since we're dealing with form submissions. I will deep dive into this after the prototype is built
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-
-  const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,11 +28,11 @@ export default function LoginForm() {
       const data = await response.json();
 
       if (response.ok && data.success === "ok") {
-        // Clear out the stale client-side router cache. Without this, the client-side router could think the now logged-in user is still an unauthenticated guest!
-        router.refresh();
-
-        // Navigate safely to the profile page
-        router.push('/profile');
+        // window.location.assign() is to be used over router.push() from here on out
+        // router.push() does a soft client navigation. If it can re-use app shells, it will. Hence the bug
+        // window.location.assign() is a hard full document load. New HTML, new React tree, new layout; everything 
+        // is re-built which is exactly what we want here to prevent previous account's Currently Reading list (#338)
+        window.location.assign('/profile');
       } else if (data.reason === "email_not_verified") {
         setError("Please verify your email before logging in. Check your inbox for the verification link we sent when you registered.");
       } else {
