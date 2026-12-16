@@ -200,7 +200,8 @@ export default function JourneyTimeline({ bookshelfItemId, journeys = [], status
             const currentStatus = Number(statusId);
 
             let journeyStatusLabel = '';
-            if (journey.note_type === 'progress') {
+            // Session wrap-up notes share Reading Note chrome with Reading Tracks progress notes
+            if (journey.note_type === 'progress' || journey.note_type === 'session') {
               journeyStatusLabel = 'Reading Note';
             } else if (journey.note_type === 'shelved') {
               journeyStatusLabel = 'Journey Put on Hold';
@@ -214,6 +215,28 @@ export default function JourneyTimeline({ bookshelfItemId, journeys = [], status
               journeyStatusLabel = (currentStatus === 4 && isLatest) ? 'Journey Ended' : journey.rekindled ? 'Journey Rekindled' : 'Completed Read';
             } else {
               journeyStatusLabel = currentStatus === 2 ? 'Active Read' : 'Journey On Hold';
+            }
+
+            // Dedicated section of the code to dedicate which copy to show
+            // Session notes without a page (End Early in the Reading Session UI) doesn't show "At page X". Progress still falls back to journey bookmark
+            let pageSubtext = '';
+            if (journeyStatusLabel === 'Active Read') {
+              pageSubtext = `Currently on page ${journey.current_page}`;
+            } else if (journeyStatusLabel === 'Journey On Hold') {
+              pageSubtext = journey.current_page === 0
+                ? 'Put on hold before properly starting'
+                : `Put on hold at page ${journey.current_page}`;
+            } else if (journeyStatusLabel === 'Journey Put on Hold') {
+              pageSubtext = (journey.pages_read ?? journey.current_page) === 0
+                ? 'Journey put on hold before properly starting'
+                : `Journey put on hold at page ${journey.pages_read ?? journey.current_page}`;
+            } else if (journeyStatusLabel === 'Journey Ended') {
+              pageSubtext = `Journey ended at page ${journey.pages_read ?? journey.current_page}`;
+            } else if (
+              journeyStatusLabel === 'Reading Note' &&
+              (journey.pages_read != null || journey.note_type !== 'session')
+            ) {
+              pageSubtext = `At page ${journey.pages_read ?? journey.current_page}`;
             }
 
             return (
@@ -396,14 +419,9 @@ export default function JourneyTimeline({ bookshelfItemId, journeys = [], status
                       </p>
                     )}
 
-                    {/* New dynamic subtext based on the exact journey state */}
-                    {journeyStatusLabel !== 'Completed Read' && (
+                    {pageSubtext && (
                       <p className="font-sans text-xs text-[#5C613E]/80 mt-3">
-                        {journeyStatusLabel === 'Active Read' && `Currently on page ${journey.current_page}`}
-                        {journeyStatusLabel === 'Journey On Hold' && (journey.current_page === 0 ? 'Put on hold before properly starting' : `Put on hold at page ${journey.current_page}`)}
-                        {journeyStatusLabel === 'Journey Put on Hold' && ((journey.pages_read ?? journey.current_page) === 0 ? 'Journey put on hold before properly starting' : `Journey put on hold at page ${journey.pages_read ?? journey.current_page}`)}
-                        {journeyStatusLabel === 'Journey Ended' && `Journey ended at page ${journey.pages_read ?? journey.current_page}`}
-                        {journeyStatusLabel === 'Reading Note' && `At page ${journey.pages_read ?? journey.current_page}`}
+                        {pageSubtext}
                       </p>
                     )}
                   </div>
