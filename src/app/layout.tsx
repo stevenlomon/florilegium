@@ -45,8 +45,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang="en" suppressHydrationWarning className={`${ebGaramond.variable} ${sourceSerif.variable} ${inter.variable} h-full antialiased`}>
       <body suppressHydrationWarning className="min-h-full flex bg-[#FCF9F2] text-slate-800 font-serif">
 
-        {/* First changes to layout.tsx in months! We wrap the entire app in the ReadingSessionProvider since it should be accessible from anywhere in the app! */}
-        <ReadingSessionProvider seed={sessionSeed}>
+        {/* `key` remounts the Provider when auth user changes so a prior account's client state cannot linger */}
+        <ReadingSessionProvider key={user?.id ?? 'anon'} seed={sessionSeed}>
           {/* Our Left Sidebar will go here */}
           <Sidebar />
 

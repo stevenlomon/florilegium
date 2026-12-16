@@ -1,11 +1,9 @@
 'use client'
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 
 export default function LogoutButton() {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const router = useRouter();
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
@@ -13,9 +11,8 @@ export default function LogoutButton() {
       const res = await fetch('/api/logout', { method: 'POST' });
       
       if (res.ok) {
-        // Clear the client router cache and force a hard navigation to the login screen
-        router.refresh();
-        router.push('/login');
+        // Hard navigation so layout-seeded session app shell cannot survive into the next login (#338)
+        window.location.assign('/login');
       } else {
         throw new Error("Failed to logout");
       }

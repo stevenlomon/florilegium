@@ -1,14 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 
 export default function DismantleAccountButton({ username }: { username: string }) {
   const [showConfirm, setShowConfirm] = useState(false);
   const [confirmText, setConfirmText] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState('');
-  const router = useRouter();
 
   const handleDelete = async () => {
     setIsDeleting(true);
@@ -19,8 +17,8 @@ export default function DismantleAccountButton({ username }: { username: string 
       const data = await res.json();
 
       if (res.ok && data.success === 'ok') {
-        router.refresh();
-        router.push('/login');
+        // Hard navigation after auth wipe. Same stale-layout risk as logout (#338)
+        window.location.assign('/login');
       } else {
         setError(data.error || 'Something went wrong. Please try again.');
         setIsDeleting(false);
