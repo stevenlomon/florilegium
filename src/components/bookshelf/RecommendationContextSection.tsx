@@ -82,6 +82,13 @@ export default function RecommendationContextSection({ bookshelfItemId, existing
     }
   };
 
+  // Issue #82 just needs two new handlers integrated. They prevent default behavior and call functions we've already created!
+  const handleAddKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'Enter') return; // Early return
+    e.preventDefault();
+    void handleSaveNew();
+  };
+
   const startEditing = (rec: Recommendation) => {
     setIsAdding(false); // Close add form if it's open to prevent double-forms
     setEditingId(rec.id);
@@ -127,6 +134,12 @@ export default function RecommendationContextSection({ bookshelfItemId, existing
     } finally {
       setIsUpdating(false);
     }
+  };
+
+  const handleEditKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'Enter' || !editingId) return;
+    e.preventDefault();
+    void handleUpdate(editingId);
   };
 
   const handleDelete = async (id: string) => {
@@ -175,6 +188,7 @@ export default function RecommendationContextSection({ bookshelfItemId, existing
               placeholder="Who recommended this book to you? (Min 3 chars) *"
               value={editRecommendedBy}
               onChange={(e) => setEditRecommendedBy(e.target.value)}
+              onKeyDown={handleEditKeyDown}
               className="w-full bg-transparent border-b border-[#E5E0D8] focus:border-[#424B2E] outline-none py-1 font-sans text-sm text-[#424B2E] placeholder:text-[#5C613E]/50"
               autoFocus
             />
@@ -183,6 +197,7 @@ export default function RecommendationContextSection({ bookshelfItemId, existing
               placeholder="Link / URL (optional)"
               value={editLink}
               onChange={(e) => setEditLink(e.target.value)}
+              onKeyDown={handleEditKeyDown}
               className="w-full bg-transparent border-b border-[#E5E0D8] focus:border-[#424B2E] outline-none py-1 font-sans text-sm text-[#424B2E] placeholder:text-[#5C613E]/50"
             />
             <textarea
@@ -291,6 +306,7 @@ export default function RecommendationContextSection({ bookshelfItemId, existing
             placeholder="Who recommended this book to you? (Min 3 chars) *"
             value={recommendedBy}
             onChange={(e) => setRecommendedBy(e.target.value)}
+            onKeyDown={handleAddKeyDown}
             className="w-full bg-transparent border-b border-[#E5E0D8] focus:border-[#424B2E] outline-none py-1 font-sans text-sm text-[#424B2E] placeholder:text-[#5C613E]/50"
             autoFocus
           />
@@ -299,6 +315,7 @@ export default function RecommendationContextSection({ bookshelfItemId, existing
             placeholder="Link / URL (optional)"
             value={link}
             onChange={(e) => setLink(e.target.value)}
+            onKeyDown={handleAddKeyDown}
             className="w-full bg-transparent border-b border-[#E5E0D8] focus:border-[#424B2E] outline-none py-1 font-sans text-sm text-[#424B2E] placeholder:text-[#5C613E]/50"
           />
           <textarea
