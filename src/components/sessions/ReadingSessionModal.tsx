@@ -31,11 +31,6 @@ function coverSrc(candidate: ReadingSessionCandidate) {
   return candidate.custom_cover_url || candidate.cover_image_url;
 }
 
-function pagePrefill(candidate: ReadingSessionCandidate | null) {
-  if (!candidate || candidate.current_page == null) return '';
-  return String(candidate.current_page);
-}
-
 export default function ReadingSessionModal({
   seed,
   onClose,
@@ -59,7 +54,6 @@ export default function ReadingSessionModal({
     initialCandidate?.reading_journey_id ?? null
   );
   const [selectedMinutes, setSelectedMinutes] = useState<SessionPreset>(defaultMinutes);
-  const [startingPage, setStartingPage] = useState(() => pagePrefill(initialCandidate));
   const [lastUsedMinutes] = useState(() => StorageManager.loadLastPreset());
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [endedEarly, setEndedEarly] = useState(false);
@@ -71,14 +65,13 @@ export default function ReadingSessionModal({
 
   const intendedSecondsRef = useRef(defaultMinutes * 60);
   const intendedMinutesRef = useRef(defaultMinutes);
-  const wrapUpPagePrefillRef = useRef(startingPage);
 
   const selected = candidates.find((c) => c.reading_journey_id === selectedJourneyId) ?? null;
 
   const enterWrapUpFromTimer = () => {
     setEndedEarly(false);
     setMinutesLogged(intendedMinutesRef.current);
-    setEndingPage(wrapUpPagePrefillRef.current);
+    setEndingPage('');
     setPhase('wrap-up');
   };
 
@@ -92,7 +85,6 @@ export default function ReadingSessionModal({
 
   const selectCandidate = (candidate: ReadingSessionCandidate) => {
     setSelectedJourneyId(candidate.reading_journey_id);
-    setStartingPage(pagePrefill(candidate));
   };
 
   const handleStart = async () => {
@@ -100,7 +92,6 @@ export default function ReadingSessionModal({
     setError('');
     intendedMinutesRef.current = selectedMinutes;
     intendedSecondsRef.current = selectedMinutes * 60;
-    wrapUpPagePrefillRef.current = startingPage;
     await AudioEngine.unlock();
     timer.start(selectedMinutes * 60);
     setPhase('running');
@@ -113,7 +104,7 @@ export default function ReadingSessionModal({
     const logged = Math.max(1, Math.round(elapsedSeconds / 60));
     setEndedEarly(true);
     setMinutesLogged(logged);
-    setEndingPage(startingPage);
+    setEndingPage('');
     setPhase('wrap-up');
     StorageManager.clearSession();
   };
@@ -128,6 +119,7 @@ export default function ReadingSessionModal({
     setShowResetConfirm(false);
     setPhase('setup');
     setEndedEarly(false);
+    setEndingPage('');
     setNotes('');
     setError('');
   };
@@ -294,26 +286,6 @@ export default function ReadingSessionModal({
                       );
                     })}
                   </div>
-                </div>
-
-                <div className="flex flex-col gap-2">
-                  <label
-                    htmlFor="session-starting-page"
-                    className="font-sans text-[10px] font-bold uppercase tracking-widest text-[#5C613E]"
-                  >
-                    Current page
-                  </label>
-                  <input
-                    id="session-starting-page"
-                    type="number"
-                    min={0}
-                    value={startingPage}
-                    onChange={(e) => setStartingPage(e.target.value)}
-                    className="w-full bg-transparent border-b border-[#E5E0D8] focus:border-[#424B2E] outline-none py-2 font-serif text-[#2C302E]"
-                  />
-                  <p className="font-serif text-sm italic text-[#5C613E]">
-                    A gentle reminder to verify the page before you begin.
-                  </p>
                 </div>
 
                 <div className="flex flex-col gap-3">
