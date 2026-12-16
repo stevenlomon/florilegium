@@ -62,7 +62,15 @@ export function formatAuthors(authors: { name: string }[]): string {
     .filter(a => !FILTERED_AUTHORS.includes(a.name.toLowerCase().trim()))
     .map(a => formatAuthorName(a.name));
 
-  const deduped = [...new Map(formatted.map(name => [name.toLowerCase(), name])).values()];
+  // First casing wins: later case-insensitive duplicates must not overwrite
+  // a prettier earlier form (e.g. "Austen, Jane" then "jane austen")
+  const deduped = new Map<string, string>();
+  for (const name of formatted) {
+    const key = name.toLowerCase();
+    if (!deduped.has(key)) {
+      deduped.set(key, name);
+    }
+  }
 
-  return deduped.join('; ') || 'Unknown Author';
+  return [...deduped.values()].join('; ') || 'Unknown Author';
 }

@@ -52,19 +52,11 @@ describe('formatAuthors', () => {
   });
 
   test('dedupes authors case-insensitively and joins with semicolons', () => {
-    // Map keeps the last casing for a given lowercased key, so a later
-    // "jane austen" overwrites the earlier "Austen, Jane" entry
+    // First casing wins — a later "jane austen" must not overwrite "Austen, Jane"
     expect(
       formatAuthors([
         { name: 'Jane Austen' },
         { name: 'jane austen' },
-        { name: 'Fyodor Dostoevsky' },
-      ])
-    ).toBe('austen, jane; Dostoevsky, Fyodor');
-
-    expect(
-      formatAuthors([
-        { name: 'Jane Austen' },
         { name: 'Fyodor Dostoevsky' },
       ])
     ).toBe('Austen, Jane; Dostoevsky, Fyodor');
