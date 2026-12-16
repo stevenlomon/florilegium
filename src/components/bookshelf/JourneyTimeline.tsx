@@ -218,7 +218,9 @@ export default function JourneyTimeline({ bookshelfItemId, journeys = [], status
             }
 
             // Dedicated section of the code to dedicate which copy to show
-            // Session notes without a page (End Early in the Reading Session UI) doesn't show "At page X". Progress still falls back to journey bookmark
+            // Session wrap-up always collects Page Reached now, so noted sessions get the same
+            // "At page X" certainty as Reading Tracks progress. Guard remains for older End Early
+            // notes that were saved without a page. These omit the line.
             let pageSubtext = '';
             if (journeyStatusLabel === 'Active Read') {
               pageSubtext = `Currently on page ${journey.current_page}`;
