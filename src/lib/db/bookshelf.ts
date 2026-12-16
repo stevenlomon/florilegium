@@ -104,7 +104,13 @@ export async function getDetailedBookshelf(): Promise<BookshelfItem[]> {
             ) ORDER BY rlp.created_at NULLS FIRST
           )
           FROM "Reading_Journey" rj
+          -- Note-less session logs still live in Reading_Log_Post for the weekly minutes tally;
+          -- they stay off the Journey Timeline by being excluded from this join.
           LEFT JOIN "Reading_Log_Post" rlp ON rj.id = rlp.reading_journey_id
+            AND NOT (
+              rlp.note_type = 'session'
+              AND (rlp.notes IS NULL OR BTRIM(rlp.notes) = '') -- BTRIM strips whitespace from both ends of a string
+            )
           WHERE rj.bookshelf_item_id = bi.id),
           '[]'
         ) AS journeys,
