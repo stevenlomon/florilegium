@@ -3,6 +3,7 @@
 export { AudioEngine } from './AudioEngine';
 export { StorageManager } from './StorageManager';
 export { TimeFormatter } from './TimeFormatter';
+export { WakeLockManager } from './WakeLockManager';
 export {
   SESSION_TIMER_ACTIONS,
   SESSION_TIMER_STATES,
@@ -15,3 +16,4 @@ export type {
   SessionTimerStatus,
 } from './timerReducer';
 export { useTimerEngine } from './useTimerEngine';
+export { useScreenWakeLock } from './useScreenWakeLock';

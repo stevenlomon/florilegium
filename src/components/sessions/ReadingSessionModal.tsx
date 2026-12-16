@@ -17,6 +17,7 @@ import {
   SESSION_TIMER_STATES,
   StorageManager,
   TimeFormatter,
+  useScreenWakeLock,
   useTimerEngine,
 } from '@/lib/reading-sessions';
 
@@ -83,6 +84,11 @@ export default function ReadingSessionModal({
   const timer = useTimerEngine(selectedMinutes * 60, {
     onComplete: enterWrapUpFromTimer,
   });
+
+  // Keep the screen awake only while the countdown is actively RUNNING (#337)
+  const wakeLockActive =
+    phase === 'running' && timer.status === SESSION_TIMER_STATES.RUNNING;
+  const { isHeld: wakeLockHeld } = useScreenWakeLock(wakeLockActive);
 
   useEscapeKey(() => {
     if (phase === 'setup' && !showResetConfirm) onClose();
@@ -342,6 +348,13 @@ export default function ReadingSessionModal({
             <p className="font-heading text-6xl md:text-7xl tabular-nums text-[#2C302E] tracking-wide">
               {TimeFormatter.formatTime(timer.totalSeconds)}
             </p>
+
+            {/* Wake lock runs on desktop too! This reassurance copy is phone/tablet-shaped only */}
+            {wakeLockHeld && (
+              <p className="hidden [@media(hover:none)_and_(pointer:coarse)]:block font-serif italic text-sm text-[#5C613E]/70 text-center -mt-2">
+                Keeping the screen awake so the chime can reach you
+              </p>
+            )}
 
             <div className="flex flex-wrap justify-center gap-3 w-full">
               {timer.status === SESSION_TIMER_STATES.RUNNING && (
