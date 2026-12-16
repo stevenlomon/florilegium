@@ -330,7 +330,7 @@ export default function RecommendationContextSection({ bookshelfItemId, existing
           onClick={() => { setEditingId(null); setIsAdding(true); }}
           className="w-full min-h-16 p-4 border-2 border-dashed border-[#E5E0D8] hover:border-[#5C613E]/50 hover:bg-white/50 rounded-md text-sm font-serif italic text-[#5C613E]/70 flex items-center justify-center transition-colors cursor-pointer"
         >
-          + Add {recs.length > 0 ? 'Another' : 'Recommendation Context'}
+          + Add {recs.length > 0 ? 'another recommendation context' : 'recommendation context'}
         </button>
       )}
     </section>

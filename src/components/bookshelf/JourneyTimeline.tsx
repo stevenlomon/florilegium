@@ -509,9 +509,9 @@ export default function JourneyTimeline({ bookshelfItemId, journeys = [], status
         <button
           type="button"
           onClick={() => setIsAdding(true)}
-          className="w-full min-h-12 p-3 border-2 border-dashed border-[#E5E0D8] hover:border-[#5C613E]/50 hover:bg-white/50 rounded-md text-xs font-sans font-semibold uppercase tracking-wider text-[#5C613E]/80 flex items-center justify-center transition-colors cursor-pointer"
+          className="w-full min-h-12 p-3 border-2 border-dashed border-[#E5E0D8] hover:border-[#5C613E]/50 hover:bg-white/50 rounded-md text-sm font-serif italic text-[#5C613E]/70 flex items-center justify-center transition-colors cursor-pointer"
         >
-          + Add Past Journey
+          + Add a past journey
         </button>
       )}
     </div>

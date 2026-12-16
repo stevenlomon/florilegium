@@ -92,7 +92,7 @@ export default function ReviewSection({ bookshelfItemId, initialReview }: Review
           onClick={() => setIsEditing(true)}
           className="w-full min-h-30 p-4 border-2 border-dashed border-[#E5E0D8] hover:border-[#5C613E]/50 hover:bg-white/50 rounded-md text-sm font-serif italic text-[#5C613E]/70 flex items-center justify-center transition-colors cursor-pointer"
         >
-          + Add a polished review or summary
+          + Add a review or summary
         </button>
       )}
     </section>
