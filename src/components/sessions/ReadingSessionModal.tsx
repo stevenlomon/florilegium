@@ -31,11 +31,6 @@ function coverSrc(candidate: ReadingSessionCandidate) {
   return candidate.custom_cover_url || candidate.cover_image_url;
 }
 
-function pagePrefill(candidate: ReadingSessionCandidate | null) {
-  if (!candidate || candidate.current_page == null) return '';
-  return String(candidate.current_page);
-}
-
 export default function ReadingSessionModal({
   seed,
   onClose,
@@ -59,7 +54,6 @@ export default function ReadingSessionModal({
     initialCandidate?.reading_journey_id ?? null
   );
   const [selectedMinutes, setSelectedMinutes] = useState<SessionPreset>(defaultMinutes);
-  const [startingPage, setStartingPage] = useState(() => pagePrefill(initialCandidate));
   const [lastUsedMinutes] = useState(() => StorageManager.loadLastPreset());
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [endedEarly, setEndedEarly] = useState(false);
@@ -71,15 +65,19 @@ export default function ReadingSessionModal({
 
   const intendedSecondsRef = useRef(defaultMinutes * 60);
   const intendedMinutesRef = useRef(defaultMinutes);
-  const wrapUpPagePrefillRef = useRef(startingPage);
 
   const selected = candidates.find((c) => c.reading_journey_id === selectedJourneyId) ?? null;
 
-  const enterWrapUpFromTimer = () => {
-    setEndedEarly(false);
-    setMinutesLogged(intendedMinutesRef.current);
-    setEndingPage(wrapUpPagePrefillRef.current);
+  // Page Reached starts blank. We ask the user to look at the book and place a digital bookmark intentionally (same page is still a valid save)
+  const enterWrapUp = (loggedMinutes: number, early: boolean) => {
+    setEndedEarly(early);
+    setMinutesLogged(loggedMinutes);
+    setEndingPage('');
     setPhase('wrap-up');
+  };
+
+  const enterWrapUpFromTimer = () => {
+    enterWrapUp(intendedMinutesRef.current, false);
   };
 
   const timer = useTimerEngine(selectedMinutes * 60, {
@@ -92,7 +90,6 @@ export default function ReadingSessionModal({
 
   const selectCandidate = (candidate: ReadingSessionCandidate) => {
     setSelectedJourneyId(candidate.reading_journey_id);
-    setStartingPage(pagePrefill(candidate));
   };
 
   const handleStart = async () => {
@@ -100,7 +97,6 @@ export default function ReadingSessionModal({
     setError('');
     intendedMinutesRef.current = selectedMinutes;
     intendedSecondsRef.current = selectedMinutes * 60;
-    wrapUpPagePrefillRef.current = startingPage;
     await AudioEngine.unlock();
     timer.start(selectedMinutes * 60);
     setPhase('running');
@@ -111,10 +107,7 @@ export default function ReadingSessionModal({
     timer.pause();
     const elapsedSeconds = Math.max(0, intendedSecondsRef.current - remaining);
     const logged = Math.max(1, Math.round(elapsedSeconds / 60));
-    setEndedEarly(true);
-    setMinutesLogged(logged);
-    setEndingPage(startingPage);
-    setPhase('wrap-up');
+    enterWrapUp(logged, true);
     StorageManager.clearSession();
   };
 
@@ -128,6 +121,7 @@ export default function ReadingSessionModal({
     setShowResetConfirm(false);
     setPhase('setup');
     setEndedEarly(false);
+    setEndingPage('');
     setNotes('');
     setError('');
   };
@@ -140,38 +134,34 @@ export default function ReadingSessionModal({
   const handleSaveWrapUp = async () => {
     if (!selected) return;
 
+    // Page Reached is always required now. Timer finished and End early share one bookmarking rule
     const trimmedPage = endingPage.trim();
-    if (!endedEarly && trimmedPage === '') {
+    if (trimmedPage === '') {
       setError('Please enter the page you reached.');
       return;
     }
 
-    let pageNumber: number | null = null;
-    if (trimmedPage !== '') {
-      pageNumber = parseInt(trimmedPage, 10);
-      if (!Number.isFinite(pageNumber) || pageNumber < 0) {
-        setError('Please enter a valid page number.');
-        return;
-      }
+    const pageNumber = parseInt(trimmedPage, 10);
+    if (!Number.isFinite(pageNumber) || pageNumber < 0) {
+      setError('Please enter a valid page number.');
+      return;
     }
 
     setIsSaving(true);
     setError('');
 
     try {
-      if (pageNumber != null) {
-        const journeyRes = await fetch('/api/journey', {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            bookshelf_item_id: selected.bookshelf_item_id,
-            current_page: pageNumber,
-          }),
-        });
-        if (!journeyRes.ok) {
-          const data = await journeyRes.json();
-          throw new Error(data.error || 'Failed to update page.');
-        }
+      const journeyRes = await fetch('/api/journey', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bookshelf_item_id: selected.bookshelf_item_id,
+          current_page: pageNumber,
+        }),
+      });
+      if (!journeyRes.ok) {
+        const data = await journeyRes.json();
+        throw new Error(data.error || 'Failed to update page.');
       }
 
       const logRes = await fetch('/api/log-posts', {
@@ -296,26 +286,6 @@ export default function ReadingSessionModal({
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-2">
-                  <label
-                    htmlFor="session-starting-page"
-                    className="font-sans text-[10px] font-bold uppercase tracking-widest text-[#5C613E]"
-                  >
-                    Current page
-                  </label>
-                  <input
-                    id="session-starting-page"
-                    type="number"
-                    min={0}
-                    value={startingPage}
-                    onChange={(e) => setStartingPage(e.target.value)}
-                    className="w-full bg-transparent border-b border-[#E5E0D8] focus:border-[#424B2E] outline-none py-2 font-serif text-[#2C302E]"
-                  />
-                  <p className="font-serif text-sm italic text-[#5C613E]">
-                    A gentle reminder to verify the page before you begin.
-                  </p>
-                </div>
-
                 <div className="flex flex-col gap-3">
                   <p className="font-sans text-[10px] font-bold uppercase tracking-widest text-[#5C613E]">
                     Duration
@@ -427,7 +397,7 @@ export default function ReadingSessionModal({
                 htmlFor="session-ending-page"
                 className="font-sans text-[10px] font-bold uppercase tracking-widest text-[#5C613E]"
               >
-                Page reached{endedEarly ? ' (optional)' : ''}
+                Page reached
               </label>
               <input
                 id="session-ending-page"
@@ -435,7 +405,8 @@ export default function ReadingSessionModal({
                 min={0}
                 value={endingPage}
                 onChange={(e) => setEndingPage(e.target.value)}
-                className="w-full bg-transparent border-b border-[#E5E0D8] focus:border-[#424B2E] outline-none py-2 font-serif text-[#2C302E]"
+                placeholder="Enter page number"
+                className="w-full bg-transparent border-b border-[#E5E0D8] focus:border-[#424B2E] outline-none py-2 font-serif text-[#2C302E] placeholder:text-[#5C613E]/50"
               />
             </div>
 
