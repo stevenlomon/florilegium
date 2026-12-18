@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
+import { resolveCanonicalWorkIdForIdentifier } from '@/lib/canonical/resolve';
 
 // GET endpoint to fetch a user's entire bookshelf
 export async function GET() {
@@ -400,16 +401,48 @@ export async function PATCH(req: Request) {
     }
 
     // Our book_id "Gatekeeper" handles Edition Swapping by updating the linked book_id!
+    // We want to stay on the same Canonical Work when switching Editions; canonical_work_id is kept the same
     if (book_id !== undefined) {
+      const currentRes = await pool.query(
+        `
+          SELECT bi.canonical_work_id, b.external_id AS current_external_id
+          FROM "Bookshelf_Item" bi
+          JOIN "Book" b ON bi.book_id = b.id
+          WHERE bi.id = $1 AND bi.user_id = $2
+        `,
+        [bookshelf_item_id, user.id]
+      );
+
+      if (currentRes.rowCount === 0) {
+        return NextResponse.json({ error: "Item not found or unauthorized" }, { status: 404 });
+      }
+
+      const newBookRes = await pool.query(
+        `SELECT external_id FROM "Book" WHERE id = $1`,
+        [book_id]
+      );
+      if (newBookRes.rowCount === 0) {
+        return NextResponse.json({ error: "Selected edition was not found" }, { status: 404 });
+      }
+
+      // Prefer the Canonical Work already stored on the shelf row.
+      // If it is still null, resolve it from the book we are leaving, then from the edition we are switching to.
+      const existingCanonicalId = currentRes.rows[0].canonical_work_id as string | null;
+      const resolvedCanonicalId = existingCanonicalId
+        ?? await resolveCanonicalWorkIdForIdentifier(currentRes.rows[0].current_external_id)
+        ?? await resolveCanonicalWorkIdForIdentifier(newBookRes.rows[0].external_id);
+
       const query = {
         // name: 'update-bookshelf-item-book-id',
         text: `
       UPDATE "Bookshelf_Item"
-      SET book_id = $1
+      SET
+        book_id = $1,
+        canonical_work_id = COALESCE(canonical_work_id, $4)
       WHERE id = $2 AND user_id = $3
       RETURNING *
     `,
-        values: [book_id, bookshelf_item_id, user.id]
+        values: [book_id, bookshelf_item_id, user.id, resolvedCanonicalId]
       };
 
       const res = await pool.query(query);
