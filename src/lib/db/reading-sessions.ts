@@ -43,8 +43,8 @@ export async function getReadingSessionSeed(userId: string): Promise<ReadingSess
         rj.id AS reading_journey_id,
         b.id AS book_id,
         b.external_id,
-        COALESCE(b.display_title, b.title) AS title,
-        COALESCE(b.display_author, b.author) AS author,
+        COALESCE(cw.display_title, b.display_title, b.title) AS title,
+        COALESCE(cw.display_author, b.display_author, b.author) AS author,
         b.cover_image_url,
         bi.custom_cover_url,
         rj.current_page,
@@ -55,6 +55,7 @@ export async function getReadingSessionSeed(userId: string): Promise<ReadingSess
       JOIN "Reading_Journey" rj ON rt.reading_journey_id = rj.id
       JOIN "Bookshelf_Item" bi ON rj.bookshelf_item_id = bi.id
       JOIN "Book" b ON bi.book_id = b.id
+      LEFT JOIN "Canonical_Work" cw ON bi.canonical_work_id = cw.id
       WHERE rt.user_id = $1
         AND rj.finished_at IS NULL
       ORDER BY rt.id ASC
