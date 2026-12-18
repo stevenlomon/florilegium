@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { createPortal } from 'react-dom'; // createPortal!! I used this once for a school group project :D https://github.com/ElliotPa1m/frontendramverk-grupp-1/blob/main/src/components/Modals/ConfirmDeletionModal.jsx and https://github.com/ElliotPa1m/frontendramverk-grupp-1/blob/main/src/components/Modals/EditRecipeModal.jsx
 import Link from 'next/link';
 import Image from 'next/image';
@@ -64,6 +64,14 @@ export default function ReadingTrackCard({ book, isCurrentlyReading, onFinishBoo
   // and self-inserts this. If we remove 49 in order to write 56 real quick, it wouldn't become 56, it would become 056. This would drive
   // people insane over time haha
   const [pageInput, setPageInput] = useState<number | string>(book.current_page || 0);
+
+  // `router.refresh()` is not enough to keep Reading Session and Reading Tracks in sync! (Issue #352)
+  // To rewrite React state we need the router.refresh() *AND* this new useEffect()
+  // Runs on the Reading Track Page (Home Page) when `book.current_page` is updated from any external update, the most prevalent
+  // example being a Reading Session finished via the modal from the same page
+  useEffect(() => {
+    setPageInput(book.current_page || 0);
+  }, [book.current_page]);
 
   // UPDATED: Cascade through the hierarchy of truth
   const total = book.custom_page_count || book.page_count_exact || book.page_count_estimate || 0;
