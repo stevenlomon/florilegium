@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom'; // createPortal!! I used this once for a school group project :D https://github.com/ElliotPa1m/frontendramverk-grupp-1/blob/main/src/components/Modals/ConfirmDeletionModal.jsx and https://github.com/ElliotPa1m/frontendramverk-grupp-1/blob/main/src/components/Modals/EditRecipeModal.jsx
 import Link from 'next/link';
 import Image from 'next/image';
@@ -60,18 +60,11 @@ export default function ReadingTrackCard({ book, isCurrentlyReading, onFinishBoo
     }
   }, []);
 
-  // This was an unexpected UX obstacle; it needs to be able to be an empty string! Otherwise, when we remove all our input, it defaults to 0 
-  // and self-inserts this. If we remove 49 in order to write 56 real quick, it wouldn't become 56, it would become 056. This would drive
-  // people insane over time haha
-  const [pageInput, setPageInput] = useState<number | string>(book.current_page || 0);
-
-  // `router.refresh()` is not enough to keep Reading Session and Reading Tracks in sync! (Issue #352)
-  // To rewrite React state we need the router.refresh() *AND* this new useEffect()
-  // Runs on the Reading Track Page (Home Page) when `book.current_page` is updated from any external update, the most prevalent
-  // example being a Reading Session finished via the modal from the same page
-  useEffect(() => {
-    setPageInput(book.current_page || 0);
-  }, [book.current_page]);
+  // Issue #352: `router.refresh()` on its own is not enough. But `router.refresh()` + useEffect is not a clean solution! 
+  // The cleaner solution is to have a "draft state" and have the change pageInput from a React state to a variable that 
+  // has it value derived conditionally from the draft state. When the draft is null, its derived from the prop instead
+  const [pageDraft, setPageDraft] = useState<number | string | null>(null);
+  const pageInput = pageDraft !== null ? pageDraft : (book.current_page || 0);
 
   // UPDATED: Cascade through the hierarchy of truth
   const total = book.custom_page_count || book.page_count_exact || book.page_count_estimate || 0;
@@ -146,12 +139,13 @@ export default function ReadingTrackCard({ book, isCurrentlyReading, onFinishBoo
       setSavedJourneyId(data.data.id);
       setSavedPage(finalPageToSave);
       setIsLocked(false);
+      setPageDraft(null); // Fall back to the refreshed prop
       setShowNotesPrompt(true);
       router.refresh();
     } catch (error) {
       console.error("Error saving progress:", error);
-      // Escape hatch: If the network fails, revert the input back to the database truth
-      setPageInput(book.current_page || 0);
+      // Escape hatch: drop the draft so the input falls back to the database truth
+      setPageDraft(null);
       alert("Failed to save progress. Please try again.");
     } finally {
       // Always unlock the button, whether the fetch succeeded or failed!
@@ -219,7 +213,7 @@ export default function ReadingTrackCard({ book, isCurrentlyReading, onFinishBoo
             onClick={() => {
               setIsHovered(false);
               setIsLocked(false);
-              setPageInput(book.current_page || 0);
+              setPageDraft(null);
               setShowNotesPrompt(false);
               setShowNotesInput(false);
               setProgressNotes('');
@@ -245,13 +239,16 @@ export default function ReadingTrackCard({ book, isCurrentlyReading, onFinishBoo
                 type="number"
                 value={pageInput}
                 // Check if the input is completely empty before converting to a Number
-                onChange={(e) => setPageInput(e.target.value === '' ? '' : Number(e.target.value))}
-                onFocus={() => setIsLocked(true)} // Drop the anchor
+                onChange={(e) => setPageDraft(e.target.value === '' ? '' : Number(e.target.value))}
+                onFocus={() => {
+                  setIsLocked(true); // Drop the anchor
+                  setPageDraft(book.current_page || 0);
+                }}
                 onBlur={(e) => {
                   // Escape Hatch: If they click away to somewhere OUTSIDE this specific form
                   if (!e.currentTarget.form?.contains(e.relatedTarget as Node)) {
                     setIsLocked(false); // Lift the anchor
-                    setPageInput(book.current_page || 0); // Revert their aborted typing to the DB truth
+                    setPageDraft(null); // Revert to the database truth via the prop
                   }
                 }}
                 className="w-14 bg-transparent border-b border-[#FCF9F2]/40 text-center font-sans focus:outline-none focus:border-[#FCF9F2] py-0.5 pointer-events-auto"
