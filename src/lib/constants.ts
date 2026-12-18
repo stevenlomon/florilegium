@@ -7,3 +7,6 @@ export const PROFILE_FAVORITE_SUBTITLE_MAX = 250;
 export const SWIPE_THRESHOLD_PX = 60; // A swipe must travel ≥60px to count
 export const READING_SESSION_PRESETS_MINUTES = [5, 10, 20, 25] as const; // Intentionally not [5, 10, 15, 20] or [5, 10, 15, 20, 25] for reasons discuessed in the Issue
 export const READING_SESSION_DEFAULT_MINUTES = 10; // The hard coded default shown when booting up the timer for the first time. Will be re-visited when we implement the User Preference and used as a fallback!
+export const MEMBER_FETCH_CONCURRENCY = 3; // How many Canonical Work member edition lists we fetch from Open Library at once
+export const TARGET_LATENCY_MS = 1400; // Labor Illusion floor for an uncached Edition Switcher fetch
+export const CACHE_HIT_LATENCY_MS = 1000; // Shorter Labor Illusion when the edition pool is already in the Desk Cache
