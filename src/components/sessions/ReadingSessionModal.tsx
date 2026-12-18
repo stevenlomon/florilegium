@@ -280,7 +280,8 @@ export default function ReadingSessionModal({
                               {candidate.title}
                             </p>
                             <p className="font-serif text-sm text-[#5C613E] truncate">
-                              {candidate.author}
+                              {/* Primary author only — full string lives on the Detailed View Page (#350) */}
+                              {candidate.author.split(';')[0].trim()}
                             </p>
                             <p className="font-sans text-[10px] uppercase tracking-wider text-[#5C613E]/80 mt-1">
                               {candidate.track_title}
