@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
 import { resolveCanonicalWorkIdForIdentifier } from '@/lib/canonical/resolve';
+import { ensureCanonicalForIdentifier } from '@/lib/canonical/cluster';
 
 // GET endpoint to fetch a user's entire bookshelf
 export async function GET() {
@@ -92,6 +93,30 @@ export async function POST(req: Request) {
     const res = await pool.query(query);
     const item = res.rows[0];
     console.log("Bookshelf item insertion results", item);
+
+    // Detail-add: cluster the work and pin the shelf row to that Canonical Work.
+    try {
+      const bookRes = await pool.query(
+        `SELECT external_id FROM "Book" WHERE id = $1`,
+        [book_id]
+      );
+      const externalId = bookRes.rows[0]?.external_id as string | undefined;
+      if (externalId) {
+        const canonical = await ensureCanonicalForIdentifier(externalId);
+        if (canonical) {
+          await pool.query(
+            `
+              UPDATE "Bookshelf_Item"
+              SET canonical_work_id = COALESCE(canonical_work_id, $1)
+              WHERE id = $2 AND user_id = $3
+            `,
+            [canonical.id, item.id, user.id]
+          );
+        }
+      }
+    } catch (clusterError) {
+      console.warn("[canonical] add-to-bookshelf clustering skipped:", clusterError);
+    }
 
     return NextResponse.json({
       success: "ok",
