@@ -13,6 +13,10 @@ export type CanonicalSeed = {
   member_ol_work_ids: string[];
 };
 
+export function findClassicSeedByOlWorkId(olWorkId: string): CanonicalSeed | undefined {
+  return CLASSIC_SEEDS.find((seed) => seed.member_ol_work_ids.includes(olWorkId));
+}
+
 export const CLASSIC_SEEDS: CanonicalSeed[] = [
   {
     slug: 'iliad',
