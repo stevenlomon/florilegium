@@ -2,6 +2,7 @@ import { Suspense } from 'react'; // For the "same page re-fetch"
 import Link from 'next/link';
 import SearchResultsGrid from '@/components/search/SearchResultGrid';
 import { searchArchive } from '@/lib/api';
+import CanonicalHydrator from '@/components/shared/CanonicalHydrator';
 import SearchLoading from './loading';
 
 // I have not noticed this until now which is kinda bonkers. If we're already on /search and enter something
@@ -17,6 +18,11 @@ async function SearchResultsContent({ query, page }: { query: string; page: numb
   // on the Labor Illusion for the first time.. good times :) Visible on GitHub which kindly acts as a time capsule
   // All that logic is now moved to api.ts!
   const { searchResults, totalResults, totalPages } = await searchArchive(query, page);
+
+  // Search-hit hydration only. Later commit will collapse siblings onto one card.
+  const olWorkIds = searchResults
+    .map((result) => String(result.key || '').replace('/works/', ''))
+    .filter(Boolean);
 
   // ZERO RESULTS STATE
   if (searchResults.length === 0) {
@@ -40,6 +46,8 @@ async function SearchResultsContent({ query, page }: { query: string; page: numb
         </p>
       </header>
 
+      {/* Cluster after paint so a search page does not wait on Open Library title lookups. */}
+      <CanonicalHydrator olWorkIds={olWorkIds} />
       {/* The actual Search Result Grid: Now its own dedicated Client Component! */}
       <SearchResultsGrid searchResults={searchResults} />
 
