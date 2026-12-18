@@ -1,4 +1,5 @@
 import { getBookById } from '@/lib/api';
+import { ensureCanonicalForIdentifier } from '@/lib/canonical/cluster';
 import { checkBookInBookshelf, backfillPageCounts, getStoredPageCounts, getStoredBookEditorial } from '@/lib/db/bookshelf';
 import { notFound } from 'next/navigation';
 import BackButton from '@/components/detail-page/BackButton';
@@ -25,6 +26,13 @@ export default async function DetailedViewPage({ params }: { params: Promise<{ i
 
     // Now we can say with certainty: if the code reaches here, it's a 503 or timeout! Trigger `error.tsx`!
     throw error;
+  }
+
+  // First enter: attach this OL work to a Canonical Work before the Edition Switcher asks for printings.
+  try {
+    await ensureCanonicalForIdentifier(id);
+  } catch (error) {
+    console.warn(`[canonical] clustering skipped for ${id}:`, error);
   }
 
   // With the book fetched server side, we can now run this server side check to see if it's in the user's bookshelf or not
