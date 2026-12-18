@@ -54,6 +54,7 @@ export async function getDetailedBookshelf(): Promise<BookshelfItem[]> {
     // handles this efficiently. `DISTINCT jsonb_build_object` also prevents massive Cartesian products. If we start seeing slow page loads on the
     // bookshelf is when we'd start to want considering optimizing by doing something like moving tags into a correlated subquery. No pre-optimization
     // UPDATE: Now also grabbing page_count_exact and custom_page_count for the Closest to Finishing sorting
+    // UPDATE: Canonical Work integrated!
     text: `
       SELECT
         bi.id AS bookshelf_item_id,
@@ -63,15 +64,17 @@ export async function getDetailedBookshelf(): Promise<BookshelfItem[]> {
         bi.horizon_slot, -- For the new Horizon Crest!
         bi.added_at,
         bi.custom_cover_url,
+        bi.canonical_work_id, -- Phase 2 (#342); null until backfill
         b.id AS book_id,
         b.external_id,
         b.title,
         b.author,
         b.cover_image_url,
         b.first_publish_year,
-        b.original_year,
-        b.display_title,
-        b.display_author,
+        -- Prefer Canonical_Work editorial when linked; fall back to Phase 1 Book columns
+        COALESCE(cw.original_year, b.original_year) AS original_year,
+        COALESCE(cw.display_title, b.display_title) AS display_title,
+        COALESCE(cw.display_author, b.display_author) AS display_author,
         COALESCE(b.page_count_estimate, CASE WHEN b.page_count_exact IS NOT NULL THEN GREATEST(50, ROUND(b.page_count_exact / 50.0) * 50) END) AS page_count_estimate, -- In order to sort by it! Now grabs page_count_estimate falling back to page_count_exact rounded to nearest 50; NULL when both are missing
         b.page_count_exact,
         bi.custom_page_count,
@@ -125,11 +128,12 @@ export async function getDetailedBookshelf(): Promise<BookshelfItem[]> {
           ) AS tags
       FROM "Bookshelf_Item" bi
       JOIN "Book" b ON bi.book_id = b.id
+      LEFT JOIN "Canonical_Work" cw ON bi.canonical_work_id = cw.id
       LEFT JOIN "Recommendation_Context_Row" rcr ON bi.id = rcr.bookshelf_item_id
       LEFT JOIN "Bookshelf_Item_Tag" bit ON bi.id = bit.bookshelf_item_id
       LEFT JOIN "Tag" t ON bit.tag_id = t.id
       WHERE bi.user_id = $1
-      GROUP BY bi.id, b.id
+      GROUP BY bi.id, b.id, cw.id
       ORDER BY bi.added_at DESC
     `,
     values: [user.id]
