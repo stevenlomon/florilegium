@@ -429,89 +429,98 @@ export const getBookById = async (id: string): Promise<Book> => {
   }
 };
 
-// Dedicated API function purely for fetching Editions for a Work using our new constant
-// Now handles both Work IDs (ending in W) and Edition IDs (ending in M)
-export const getEditionsForWork = async (identifier: string): Promise<Edition[]> => {
-  // Before jumping into the try and potentially fetching, we check cache!
-  const cached = editionsDeskCache.get(identifier);
+// This file used to do the whole Edition Switcher job in one function. Now it is instead split into
+// smaller pieces so that our new Canonical Work layer can reuse the Open Library bits
+export function readEditionsCache(key: string): Edition[] | undefined {
+  return editionsDeskCache.get(key);
+}
+
+export function writeEditionsCache(key: string, editions: Edition[]): void {
+  setBoundedCache(editionsDeskCache, key, editions, MAX_EDITIONS_CACHE_SIZE);
+
+  // Index every individual edition so a later *M lookup can reuse the same pool
+  for (const edition of editions) {
+    if (edition.id) {
+      editionsDeskCache.set(edition.id, editions);
+    }
+  }
+}
+
+// If the identifier is an Edition ID (typically ends with 'M'), resolve the parent Work ID first!
+// Now its own function so that resolves.ts can use it
+export async function resolveOlWorkId(identifier: string): Promise<string> {
+  if (!identifier.toUpperCase().endsWith('M')) {
+    return identifier;
+  }
+
+  const bookRes = await fetchWithRetry(`${BASE_URL}/books/${identifier}.json`, {
+    headers: getHeaders(),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!bookRes.ok) {
+    throw new Error(`Open Library API returned status: ${bookRes.status}`);
+  }
+
+  const bookData = await bookRes.json();
+  if (bookData.works && bookData.works.length > 0 && bookData.works[0].key) {
+    return bookData.works[0].key.split('/').pop();
+  }
+
+  throw new Error(`Could not resolve edition ${identifier} to a parent work`);
+}
+
+// Single-work Open Library fetch. The old single-work Open Library fetch: /works/{id}/editions.json?limit=200
+// Canonical aggregation lives in getEditionsForCanonicalWork.
+export async function fetchEditionsForOlWork(workId: string): Promise<Edition[]> {
+  const cached = editionsDeskCache.get(`ol-work:${workId}`);
   if (cached) {
-    await new Promise(resolve => setTimeout(resolve, 1000));
     return cached;
   }
 
-  try {
-    // Flexible Labor Illusion! 
-    const TARGET_LATENCY = 1400; // 1.4 seconds for editions
-    const startTime = Date.now();
+  const res = await fetchWithRetry(`${BASE_URL}/works/${workId}/editions.json?limit=${MAX_EDITIONS_FOR_EDITION_SWITCHER}`, {
+    headers: getHeaders(),
+    signal: AbortSignal.timeout(10000),
+    next: { revalidate: 3600 } // Combining our own cache with Next.js Data Cache!
+  });
 
-    let workId = identifier;
+  if (!res.ok) throw new Error(`Open Library API returned status: ${res.status}`);
 
-    // If the identifier is an Edition ID (typically ends with 'M'), resolve the parent Work ID first!
-    if (identifier.toUpperCase().endsWith('M')) {
-      const bookRes = await fetchWithRetry(`${BASE_URL}/books/${identifier}.json`, {
-        headers: getHeaders(),
-        signal: AbortSignal.timeout(10000), // Enforce the same 10s timeout we use elsewhere
-      });
-      if (bookRes.ok) {
-        const bookData = await bookRes.json();
-        if (bookData.works && bookData.works.length > 0 && bookData.works[0].key) {
-          workId = bookData.works[0].key.split('/').pop();
-        }
-      }
-    }
+  const data = await res.json();
+  const editions = data.entries || [];
 
-    // This fetch now remains completely untouched!
-    const res = await fetchWithRetry(`${BASE_URL}/works/${workId}/editions.json?limit=${MAX_EDITIONS_FOR_EDITION_SWITCHER}`, {
-      headers: getHeaders(),
-      signal: AbortSignal.timeout(10000),
-      next: { revalidate: 3600 } // Combining our own cache with Next.js Data Cache!
+  // Update to the filter: A complete edition now requires a cover scan for visual resonance and ISBN! Page count *not* required as
+  // the user will fill in custom_page_count when assigning a book as Currently Reading!
+  const completeEditions: Edition[] = editions
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    .filter((ed: any) => ed && ed.key && ed.covers && ed.covers.length > 0)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    .map((ed: any) => {
+      const editionId = ed.key ? ed.key.split('/').pop() : Math.random().toString();
+      const edCoverId = ed.covers[0];
+
+      // Extract primary ISBN (prefer ISBN-13, fallback to ISBN-10)
+      const primaryIsbn = ed.isbn_13?.[0] || ed.isbn_10?.[0] || null;
+
+      return {
+        id: editionId,
+        title: ed.title || 'Unknown Title',
+        cover_image_url: `${COVER_BASE_URL}/${edCoverId}-M.jpg`,
+        // UPDATED: Treat anything under 25 pages as "Length unknown"
+        page_count: typeof ed.number_of_pages === 'number' && ed.number_of_pages >= 25 ? ed.number_of_pages : null,
+        publish_date: ed.publish_date || null,
+        isbn: primaryIsbn,
+      };
     });
 
-    if (!res.ok) throw new Error(`Open Library API returned status: ${res.status}`);
+  setBoundedCache(editionsDeskCache, `ol-work:${workId}`, completeEditions, MAX_EDITIONS_CACHE_SIZE);
+  return completeEditions;
+}
 
-    const data = await res.json();
-    const editions = data.entries || [];
-
-    // Update to the filter: A complete edition now requires a cover scan for visual resonance and ISBN! Page count *not* required as
-    // the user will fill in custom_page_count when assigning a book as Currently Reading!
-    const completeEditions: Edition[] = editions
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .filter((ed: any) => ed && ed.key && ed.covers && ed.covers.length > 0)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .map((ed: any) => {
-        const editionId = ed.key ? ed.key.split('/').pop() : Math.random().toString();
-        const edCoverId = ed.covers[0];
-
-        // Extract primary ISBN (prefer ISBN-13, fallback to ISBN-10)
-        const primaryIsbn = ed.isbn_13?.[0] || ed.isbn_10?.[0] || null;
-
-        return {
-          id: editionId,
-          title: ed.title || 'Unknown Title',
-          cover_image_url: `${COVER_BASE_URL}/${edCoverId}-M.jpg`,
-          // UPDATED: Treat anything under 25 pages as "Length unknown"
-          page_count: typeof ed.number_of_pages === 'number' && ed.number_of_pages >= 25 ? ed.number_of_pages : null,
-          publish_date: ed.publish_date || null,
-          isbn: primaryIsbn,
-        };
-      });
-
-    const elapsed = Date.now() - startTime;
-    if (elapsed < TARGET_LATENCY) {
-      await new Promise(resolve => setTimeout(resolve, TARGET_LATENCY - elapsed));
-    }
-    
-    // Before returning, update our current session "Desk Cache" memory with the resource. Now using LRU!
-    setBoundedCache(editionsDeskCache, identifier, completeEditions, MAX_EDITIONS_CACHE_SIZE);
-
-    // And for editions we also index every individual edition in this list!
-    for (const ed of completeEditions) {
-      if (ed.id) {
-        editionsDeskCache.set(ed.id, completeEditions);
-      }
-    }
-
-    return completeEditions;
+// Thin wrapper onto the Canonical Work edition pool. Handles Work IDs, Edition IDs, and canonical UUIDs.
+export const getEditionsForWork = async (identifier: string): Promise<Edition[]> => {
+  try {
+    const { getEditionsForCanonicalWork } = await import('@/lib/canonical/editions');
+    return await getEditionsForCanonicalWork(identifier);
   } catch (error) {
     console.error(`Error fetching editions for identifier ${identifier}:`, error);
     // Surface the failure so the UI displays an **honest error** rather than a false zero-state
