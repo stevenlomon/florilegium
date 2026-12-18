@@ -10,6 +10,7 @@ import {
   readEditionsCache,
   writeEditionsCache,
 } from '@/lib/api';
+import { ensureCanonicalForIdentifier } from '@/lib/canonical/cluster';
 import { resolveEditionPool } from '@/lib/canonical/resolve';
 import { CACHE_HIT_LATENCY_MS, MEMBER_FETCH_CONCURRENCY, TARGET_LATENCY_MS } from '@/lib/constants';
 import type { Edition } from '@/lib/types';
@@ -54,6 +55,11 @@ export async function getEditionsForCanonicalWork(identifier: string): Promise<E
   }
 
   const startTime = Date.now();
+  try {
+    await ensureCanonicalForIdentifier(identifier);
+  } catch (error) {
+    console.warn(`[canonical] clustering skipped for ${identifier}:`, error);
+  }
   const pool = await resolveEditionPool(identifier);
 
   if (pool.canonicalWorkId) {
