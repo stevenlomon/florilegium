@@ -50,11 +50,32 @@ export interface TrackBook {
   horizon_slot: number | null; // Needed for Horizon recognition!
 }
 
+export type CanonicalWorkStatus = 'confirmed' | 'provisional';
+
+// Phase 2 (#342): Florilegium-local FRBR work. Synthetic id; never an Open Library id.
+export interface CanonicalWork {
+  id: string;
+  display_title: string | null;
+  display_author: string | null;
+  original_year: number | null;
+  wikidata_qid: string | null;
+  status: CanonicalWorkStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CanonicalWorkMember {
+  canonical_work_id: string;
+  ol_work_id: string;
+  is_anchor: boolean;
+}
+
 export interface BookshelfItem {
   bookshelf_item_id: string;
   status_id: number;
   user_rating: number | null;
   book_id: number; // It's an integer in our Postgres db!
+  canonical_work_id: string | null; // Phase 2 (#342); null until backfill
   external_id: string | null;
   title: string;
   author: string;
