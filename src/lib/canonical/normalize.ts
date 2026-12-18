@@ -8,7 +8,10 @@
 // * strips articles and punctuation so `The Iliad` and `Iliad` can match
 // * scores title closeness with Dice bigrams (this is a whole rabbit hole of its own haha)
 // * treats original-script authors as non-blocking (['Ὅμηρος'] and ['Homer'] should be compatible; ['Rosemary Sutcliff'] and ['Homer'] should not)
-// * rejects adaptations, criticism, and omnibus titles
+// * rejects actual adaptations, comics, criticism records, and omnibus titles
+// Open Library work subjects are aggregated across editions, so a novel can inherit
+// "criticism" or "comic books" tags from sibling printings. Title and subtitle are
+// the reliable labels; subjects count only when they are the record's own identity.
 
 const LATIN_LETTER = /[A-Za-z]/;
 const NON_LATIN_LETTER = /[^\u0000-\u007F]/;
@@ -60,17 +63,49 @@ export function titleSimilarity(a: string, b: string): number {
   return (2 * overlap) / (leftGrams.length + rightGrams.length);
 }
 
+const ADAPTATION_LABEL = /\b(adaptation|adaptations|graphic novel|graphic novels|comic books|comics|cartoons|retelling|abridged|abridgment)\b/i;
+const CRITICISM_LABEL = /\b(criticism|critical essays|interpretations of)\b/i;
+const CRITICISM_SUBJECT = /\bcriticism\b/i;
+const COMIC_CALL_NUMBER = /\b741\.5\b/;
+
+function recordLabel(title: string, subtitle?: string | null): string {
+  return subtitle ? `${title} ${subtitle}` : title;
+}
+
+function isFictionSubject(subject: string): boolean {
+  if (/\bgraphic novels?\b/i.test(subject) && !/\bfiction\b/i.test(subject)) return false;
+  return /\b(fiction|novels?|novela|romans?|nouvelles)\b/i.test(subject);
+}
+
+function isAdaptationSubject(subject: string): boolean {
+  return ADAPTATION_LABEL.test(subject) || COMIC_CALL_NUMBER.test(subject);
+}
+
 export function isOmnibusTitle(title: string): boolean {
   return /\b(complete works|collected works|complete novels|selected works|omnibus)\b/i.test(title);
 }
 
-export function isAdaptationRecord(title: string, subjects: string[] = []): boolean {
-  const haystack = `${title} ${subjects.join(' ')}`;
-  return /\b(adaptation|adaptations|graphic novel|graphic novels|comic books|comics|cartoons|retelling|abridged|abridgment)\b/i.test(haystack);
+export function isAdaptationRecord(title: string, subjects: string[] = [], subtitle?: string | null): boolean {
+  if (ADAPTATION_LABEL.test(recordLabel(title, subtitle))) return true;
+
+  const formCount = subjects.filter(isAdaptationSubject).length;
+  if (formCount === 0) return false;
+
+  // A novel work can inherit comic tags from a graphic-novel edition.
+  // Trust those subjects only when they outweigh the work's fiction identity,
+  // or when a nonfiction work is classified mainly as a comic.
+  const fictionCount = subjects.filter(isFictionSubject).length;
+  if (fictionCount > 0) return formCount >= fictionCount;
+  return formCount * 2 >= subjects.length;
 }
 
-export function isCriticismRecord(subjects: string[] = []): boolean {
-  return subjects.some((subject) => /\bcriticism\b/i.test(subject));
+export function isCriticismRecord(title: string, subjects: string[] = [], subtitle?: string | null): boolean {
+  if (CRITICISM_LABEL.test(recordLabel(title, subtitle))) return true;
+  if (!subjects.some((subject) => CRITICISM_SUBJECT.test(subject))) return false;
+
+  // Criticism tags on a fiction work are usually leaked study-guide metadata.
+  // A criticism record is the one whose subjects are about the book, not the book itself.
+  return !subjects.some(isFictionSubject);
 }
 
 function normalizeAuthor(name: string): string {

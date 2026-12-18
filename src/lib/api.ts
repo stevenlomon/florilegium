@@ -446,27 +446,87 @@ export function writeEditionsCache(key: string, editions: Edition[]): void {
   }
 }
 
-// If the identifier is an Edition ID (typically ends with 'M'), resolve the parent Work ID first!
-// Now its own function so that resolves.ts can use it
+const olWorkIdCache = new Map<string, string>();
+const MAX_WORK_REDIRECTS = 5;
+
+function workIdFromOlKey(key: string | undefined): string | null {
+  if (!key) return null;
+  const match = key.match(/OL\d+W/i);
+  return match ? match[0] : null;
+}
+
+// Open Library keeps old work ids as JSON redirects: 200 with type /type/redirect
+// and location /works/OL…. Search-by-key returns nothing for those stubs.
+async function followOlWorkRedirect(olWorkId: string): Promise<string> {
+  const cached = olWorkIdCache.get(olWorkId);
+  if (cached) return cached;
+
+  let current = olWorkId;
+  const seen = new Set<string>();
+  let resolvedCleanly = false;
+
+  for (let hop = 0; hop < MAX_WORK_REDIRECTS; hop += 1) {
+    if (seen.has(current)) break;
+    seen.add(current);
+
+    try {
+      const res = await fetchWithRetry(`${BASE_URL}/works/${current}.json`, {
+        headers: getHeaders(),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!res.ok) break;
+
+      const data = await res.json();
+      if (data?.type?.key === '/type/redirect') {
+        const nextId = workIdFromOlKey(data.location);
+        if (!nextId || nextId === current) break;
+        current = nextId;
+        continue;
+      }
+
+      const keyId = workIdFromOlKey(data?.key);
+      if (keyId) current = keyId;
+      resolvedCleanly = true;
+      break;
+    } catch {
+      break;
+    }
+  }
+
+  if (resolvedCleanly) olWorkIdCache.set(olWorkId, current);
+  return current;
+}
+
+// Resolve an edition id to its parent work, then follow any Open Library work redirect.
+// Bare work ids skip the edition lookup and still follow redirects.
 export async function resolveOlWorkId(identifier: string): Promise<string> {
-  if (!identifier.toUpperCase().endsWith('M')) {
-    return identifier;
+  const cached = olWorkIdCache.get(identifier);
+  if (cached) return cached;
+
+  let olWorkId = identifier;
+
+  if (identifier.toUpperCase().endsWith('M')) {
+    const bookRes = await fetchWithRetry(`${BASE_URL}/books/${identifier}.json`, {
+      headers: getHeaders(),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!bookRes.ok) {
+      throw new Error(`Open Library API returned status: ${bookRes.status}`);
+    }
+
+    const bookData = await bookRes.json();
+    if (bookData.works && bookData.works.length > 0 && bookData.works[0].key) {
+      olWorkId = bookData.works[0].key.split('/').pop();
+    } else {
+      throw new Error(`Could not resolve edition ${identifier} to a parent work`);
+    }
   }
 
-  const bookRes = await fetchWithRetry(`${BASE_URL}/books/${identifier}.json`, {
-    headers: getHeaders(),
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!bookRes.ok) {
-    throw new Error(`Open Library API returned status: ${bookRes.status}`);
+  const resolved = await followOlWorkRedirect(olWorkId);
+  if (resolved !== olWorkId || olWorkIdCache.has(olWorkId)) {
+    olWorkIdCache.set(identifier, resolved);
   }
-
-  const bookData = await bookRes.json();
-  if (bookData.works && bookData.works.length > 0 && bookData.works[0].key) {
-    return bookData.works[0].key.split('/').pop();
-  }
-
-  throw new Error(`Could not resolve edition ${identifier} to a parent work`);
+  return resolved;
 }
 
 // Single-work Open Library fetch. The old single-work Open Library fetch: /works/{id}/editions.json?limit=200

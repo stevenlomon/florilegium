@@ -1,4 +1,4 @@
-import { setBoundedCache, fetchWithRetry } from './api';
+import { setBoundedCache, fetchWithRetry, resolveOlWorkId } from './api';
 
 // Hijack the global fetch API so we can control network responses
 // It's really cool to see what we learned in our DevOps course actually being used!
@@ -121,5 +121,68 @@ describe('setBoundedCache (LRU)', () => {
     expect(cache.has('b')).toBe(false); // 'b' is evicted
     expect(cache.get('a')).toBe('first-updated'); // 'a' survived because we refreshed it!
     expect(cache.get('c')).toBe('third');
+  });
+});
+
+describe('resolveOlWorkId', () => {
+  beforeEach(() => {
+    mockFetch.mockReset();
+  });
+
+  test('follows an Open Library work redirect to the surviving id', async () => {
+    mockFetch
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          type: { key: '/type/redirect' },
+          location: '/works/OL4134099W',
+          key: '/works/OL20690722W',
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          type: { key: '/type/work' },
+          key: '/works/OL4134099W',
+          title: 'Matilda',
+        }),
+      });
+
+    await expect(resolveOlWorkId('OL20690722W')).resolves.toBe('OL4134099W');
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+
+  test('resolves an edition to its parent work before following redirects', async () => {
+    mockFetch
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          works: [{ key: '/works/OL24681944W' }],
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          type: { key: '/type/redirect' },
+          location: '/works/OL1265023W',
+          key: '/works/OL24681944W',
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          type: { key: '/type/work' },
+          key: '/works/OL1265023W',
+          title: 'Kallocain',
+        }),
+      });
+
+    await expect(resolveOlWorkId('OL9990001M')).resolves.toBe('OL1265023W');
+    expect(mockFetch).toHaveBeenCalledTimes(3);
   });
 });

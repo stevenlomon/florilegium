@@ -1,6 +1,7 @@
 import {
   authorsCompatible,
   isAdaptationRecord,
+  isCriticismRecord,
   isOmnibusTitle,
   normalizeTitle,
   titleSimilarity,
@@ -56,10 +57,52 @@ describe('isOmnibusTitle', () => {
 });
 
 describe('isAdaptationRecord', () => {
-  test('flags comic and adaptation records even when Tolkien is listed', () => {
-    expect(isAdaptationRecord('The Hobbit', ['Comic books, strips', 'Fantasy fiction'])).toBe(true);
+  test('flags labeled comic and adaptation records', () => {
+    expect(isAdaptationRecord('The Great Gatsby, A Graphic Adaptation', ['Adaptations', 'Graphic novels'])).toBe(true);
+    expect(isAdaptationRecord('The Great Gatsby', ['Comic books, strips'], 'The Graphic Novel')).toBe(true);
     expect(isAdaptationRecord('The Iliad', ['Graphic novels', 'Adaptations'])).toBe(true);
     expect(isAdaptationRecord('The Hobbit', ['Fantasy fiction'])).toBe(false);
+  });
+
+  test('does not exile a novel because Open Library leaked comic subjects onto the work', () => {
+    expect(isAdaptationRecord('The Great Gatsby', [
+      'Fiction',
+      'American fiction',
+      'Fiction, psychological',
+      'Modern fiction',
+      'Comic books, strips',
+      'Comics & Graphic Novels',
+      'Classic Adaptation',
+      'Criticism and interpretation',
+    ])).toBe(false);
+    expect(isAdaptationRecord('The Life-Changing Magic of Tidying Up', [
+      'Home economics',
+      'Housekeeping',
+      'Orderliness',
+      'Storage in the home',
+      'House cleaning',
+      'Graphic novels',
+      'Comic books, strips',
+      'Comics & graphic novels, manga, general',
+    ])).toBe(false);
+  });
+});
+
+describe('isCriticismRecord', () => {
+  test('flags criticism records and leaves novels with leaked criticism tags alone', () => {
+    expect(isCriticismRecord('The great Gatsby', [
+      'Criticism and interpretation',
+      'American Authors',
+      'Great Gatsby (Fitzgerald, F. Scott)',
+    ])).toBe(true);
+    expect(isCriticismRecord('Twentieth Century Interpretations of the Great Gatsby', [
+      'Criticism and interpretation',
+    ])).toBe(true);
+    expect(isCriticismRecord('Animal Farm', [
+      'Fiction',
+      'Fiction, satire',
+      'English literature: literary criticism',
+    ])).toBe(false);
   });
 });
 

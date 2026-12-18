@@ -46,6 +46,7 @@ const BASE_URL = 'https://openlibrary.org';
 type OlCandidate = {
   olWorkId: string;
   title: string;
+  subtitle: string | null;
   authors: string[];
   editionCount: number;
   subjects: string[];
@@ -75,12 +76,13 @@ async function fetchSearchDocs(params: URLSearchParams): Promise<OlCandidate[]> 
 
   const data = await res.json();
   return (data.docs || [])
-    .map((doc: { key?: string; title?: string; author_name?: string[]; edition_count?: number; subject?: string[] }) => {
+    .map((doc: { key?: string; title?: string; subtitle?: string; author_name?: string[]; edition_count?: number; subject?: string[] }) => {
       const olWorkId = workIdFromKey(doc.key);
       if (!olWorkId || !doc.title) return null;
       return {
         olWorkId,
         title: doc.title,
+        subtitle: doc.subtitle || null,
         authors: doc.author_name || [],
         editionCount: doc.edition_count || 0,
         subjects: doc.subject || [],
@@ -92,7 +94,7 @@ async function fetchSearchDocs(params: URLSearchParams): Promise<OlCandidate[]> 
 async function fetchOlWorkSummary(olWorkId: string): Promise<OlCandidate | null> {
   const params = new URLSearchParams({
     q: `key:/works/${olWorkId}`,
-    fields: 'key,title,author_name,edition_count,subject',
+    fields: 'key,title,subtitle,author_name,edition_count,subject',
     limit: '1',
   });
   const docs = await fetchSearchDocs(params);
@@ -102,7 +104,7 @@ async function fetchOlWorkSummary(olWorkId: string): Promise<OlCandidate | null>
 async function searchTitleCandidates(title: string): Promise<OlCandidate[]> {
   const params = new URLSearchParams({
     title,
-    fields: 'key,title,author_name,edition_count,subject',
+    fields: 'key,title,subtitle,author_name,edition_count,subject',
     limit: String(CLUSTER_SEARCH_LIMIT),
     sort: 'editions',
   });
@@ -186,17 +188,19 @@ async function mapPool<T>(items: T[], limit: number, mapper: (item: T) => Promis
 }
 
 export async function ensureCanonicalForOlWorkId(olWorkId: string): Promise<CanonicalWork | null> {
-  const existing = await findCanonicalByMemberOlWorkId(olWorkId);
+  const resolvedId = await resolveOlWorkId(olWorkId);
+  const existing = await findCanonicalByMemberOlWorkId(resolvedId)
+    ?? (resolvedId !== olWorkId ? await findCanonicalByMemberOlWorkId(olWorkId) : null);
   if (existing) return existing;
 
-  const seeded = await findCanonicalForSeed(olWorkId);
+  const seeded = await findCanonicalForSeed(resolvedId);
   if (seeded) return seeded;
 
   let work: OlCandidate | null = null;
   try {
-    work = await fetchOlWorkSummary(olWorkId);
+    work = await fetchOlWorkSummary(resolvedId);
   } catch (error) {
-    console.warn(`[canonical] could not load OL work ${olWorkId}:`, error);
+    console.warn(`[canonical] could not load OL work ${resolvedId}:`, error);
   }
 
   // A timeout or empty OL lookup must not persist a Canonical Work titled with the raw OL id.
@@ -204,8 +208,8 @@ export async function ensureCanonicalForOlWorkId(olWorkId: string): Promise<Cano
 
   if (
     isOmnibusTitle(work.title)
-    || isAdaptationRecord(work.title, work.subjects)
-    || isCriticismRecord(work.subjects)
+    || isAdaptationRecord(work.title, work.subjects, work.subtitle)
+    || isCriticismRecord(work.title, work.subjects, work.subtitle)
   ) {
     return createSingleton(work);
   }
@@ -214,15 +218,15 @@ export async function ensureCanonicalForOlWorkId(olWorkId: string): Promise<Cano
   try {
     candidates = await searchTitleCandidates(work.title);
   } catch (error) {
-    console.warn(`[canonical] title search failed for ${olWorkId}:`, error);
+    console.warn(`[canonical] title search failed for ${resolvedId}:`, error);
     return createSingleton(work, 'provisional');
   }
 
   const compatible = candidates.filter((candidate) => {
     if (
       isOmnibusTitle(candidate.title)
-      || isAdaptationRecord(candidate.title, candidate.subjects)
-      || isCriticismRecord(candidate.subjects)
+      || isAdaptationRecord(candidate.title, candidate.subjects, candidate.subtitle)
+      || isCriticismRecord(candidate.title, candidate.subjects, candidate.subtitle)
     ) return false;
     if (titleSimilarity(work.title, candidate.title) < TITLE_SIMILARITY_MIN) return false;
     return authorsCompatible(work.authors, candidate.authors);
@@ -247,7 +251,7 @@ export async function ensureCanonicalForOlWorkId(olWorkId: string): Promise<Cano
 
   if (!confirmed) {
     console.warn('[canonical provisional]', {
-      olWorkId,
+      olWorkId: resolvedId,
       title: work.title,
       anchor: top.olWorkId,
       similarity,
@@ -259,8 +263,8 @@ export async function ensureCanonicalForOlWorkId(olWorkId: string): Promise<Cano
   if (existingCluster) {
     await attachMember({
       canonicalWorkId: existingCluster.id,
-      olWorkId,
-      isAnchor: olWorkId === top.olWorkId,
+      olWorkId: resolvedId,
+      isAnchor: resolvedId === top.olWorkId,
     });
     return existingCluster;
   }
