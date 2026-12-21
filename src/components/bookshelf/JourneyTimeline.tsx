@@ -5,6 +5,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { type ReadingJourney } from '@/lib/types';
 import { parseUTC } from '@/lib/parseUTC';
+import { rekindledReadingNoteKeys, timelineEntryKey } from '@/lib/journeyTimelineCopy';
 
 interface JourneyTimelineProps {
   bookshelfItemId: string;
@@ -177,6 +178,7 @@ export default function JourneyTimeline({ bookshelfItemId, journeys = [], status
   const journeyIdCounts = new Map<string, number>();
   sortedJourneys.forEach(j => journeyIdCounts.set(j.id, (journeyIdCounts.get(j.id) || 0) + 1));
   const journeyIdSeen = new Map<string, number>();
+  const rekindledNoteKeys = rekindledReadingNoteKeys(sortedJourneys);
 
   // Fully vibe coded return render statement
   return (
@@ -200,9 +202,12 @@ export default function JourneyTimeline({ bookshelfItemId, journeys = [], status
             const currentStatus = Number(statusId);
 
             let journeyStatusLabel = '';
-            // Session wrap-up notes share Reading Note chrome with Reading Tracks progress notes
+            // Session wrap-up notes share Reading Note chrome with Reading Tracks progress notes.
+            // The first of those notes after Journey Ended or Journey Put on Hold is the comeback.
             if (journey.note_type === 'progress' || journey.note_type === 'session') {
-              journeyStatusLabel = 'Reading Note';
+              journeyStatusLabel = rekindledNoteKeys.has(timelineEntryKey(journey))
+                ? 'Journey Rekindled'
+                : 'Reading Note';
             } else if (journey.note_type === 'shelved') {
               journeyStatusLabel = 'Journey Put on Hold';
             } else if (journey.note_type === 'dropped') {
@@ -234,6 +239,11 @@ export default function JourneyTimeline({ bookshelfItemId, journeys = [], status
                 : `Journey put on hold at page ${journey.pages_read ?? journey.current_page}`;
             } else if (journeyStatusLabel === 'Journey Ended') {
               pageSubtext = `Journey ended at page ${journey.pages_read ?? journey.current_page}`;
+            } else if (
+              journeyStatusLabel === 'Journey Rekindled' &&
+              (journey.note_type === 'progress' || journey.note_type === 'session')
+            ) {
+              pageSubtext = `Journey rekindled at page ${journey.pages_read ?? journey.current_page}`;
             } else if (
               journeyStatusLabel === 'Reading Note' &&
               (journey.pages_read != null || journey.note_type !== 'session')
