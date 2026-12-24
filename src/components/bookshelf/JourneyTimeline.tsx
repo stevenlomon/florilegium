@@ -5,7 +5,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { type ReadingJourney } from '@/lib/types';
 import { parseUTC } from '@/lib/parseUTC';
-import { rekindledReadingNoteKeys, timelineEntryKey } from '@/lib/journeyTimelineCopy';
+import { journeyTimelineCards } from '@/lib/journeyTimelineCopy';
 
 interface JourneyTimelineProps {
   bookshelfItemId: string;
@@ -178,7 +178,7 @@ export default function JourneyTimeline({ bookshelfItemId, journeys = [], status
   const journeyIdCounts = new Map<string, number>();
   sortedJourneys.forEach(j => journeyIdCounts.set(j.id, (journeyIdCounts.get(j.id) || 0) + 1));
   const journeyIdSeen = new Map<string, number>();
-  const rekindledNoteKeys = rekindledReadingNoteKeys(sortedJourneys);
+  const timelineCards = journeyTimelineCards(sortedJourneys, Number(statusId));
 
   // Fully vibe coded return render statement
   return (
@@ -199,57 +199,8 @@ export default function JourneyTimeline({ bookshelfItemId, journeys = [], status
             const isLastOfDuplicate = totalForThisId > 1 && thisIdSeenCount === totalForThisId;
             const isNotLastOfDuplicate = totalForThisId > 1 && thisIdSeenCount < totalForThisId;
 
-            const currentStatus = Number(statusId);
-
-            let journeyStatusLabel = '';
-            // Session wrap-up notes share Reading Note chrome with Reading Tracks progress notes.
-            // The first of those notes after Journey Ended or Journey Put on Hold is the comeback.
-            if (journey.note_type === 'progress' || journey.note_type === 'session') {
-              journeyStatusLabel = rekindledNoteKeys.has(timelineEntryKey(journey))
-                ? 'Journey Rekindled'
-                : 'Reading Note';
-            } else if (journey.note_type === 'shelved') {
-              journeyStatusLabel = 'Journey Put on Hold';
-            } else if (journey.note_type === 'dropped') {
-              journeyStatusLabel = 'Journey Ended';
-            } else if (journey.note_type === 'finished') {
-              journeyStatusLabel = journey.rekindled ? 'Journey Rekindled' : 'Completed Read';
-            } else if (isFirstOfDuplicate) {
-              journeyStatusLabel = journey.rekindled ? 'Journey Ended' : 'Journey On Hold';
-            } else if (isFinished) {
-              journeyStatusLabel = (currentStatus === 4 && isLatest) ? 'Journey Ended' : journey.rekindled ? 'Journey Rekindled' : 'Completed Read';
-            } else {
-              journeyStatusLabel = currentStatus === 2 ? 'Active Read' : 'Journey On Hold';
-            }
-
-            // Dedicated section of the code to dedicate which copy to show
-            // Session wrap-up always collects Page Reached now, so noted sessions get the same
-            // "At page X" certainty as Reading Tracks progress. Guard remains for older End Early
-            // notes that were saved without a page. These omit the line.
-            let pageSubtext = '';
-            if (journeyStatusLabel === 'Active Read') {
-              pageSubtext = `Currently on page ${journey.current_page}`;
-            } else if (journeyStatusLabel === 'Journey On Hold') {
-              pageSubtext = journey.current_page === 0
-                ? 'Put on hold before properly starting'
-                : `Put on hold at page ${journey.current_page}`;
-            } else if (journeyStatusLabel === 'Journey Put on Hold') {
-              pageSubtext = (journey.pages_read ?? journey.current_page) === 0
-                ? 'Journey put on hold before properly starting'
-                : `Journey put on hold at page ${journey.pages_read ?? journey.current_page}`;
-            } else if (journeyStatusLabel === 'Journey Ended') {
-              pageSubtext = `Journey ended at page ${journey.pages_read ?? journey.current_page}`;
-            } else if (
-              journeyStatusLabel === 'Journey Rekindled' &&
-              (journey.note_type === 'progress' || journey.note_type === 'session')
-            ) {
-              pageSubtext = `Journey rekindled at page ${journey.pages_read ?? journey.current_page}`;
-            } else if (
-              journeyStatusLabel === 'Reading Note' &&
-              (journey.pages_read != null || journey.note_type !== 'session')
-            ) {
-              pageSubtext = `At page ${journey.pages_read ?? journey.current_page}`;
-            }
+            const journeyStatusLabel = timelineCards[index].label;
+            const pageSubtext = timelineCards[index].pageSubtext;
 
             return (
               <div key={`${journey.id}-${thisIdSeenCount}`} className={`relative z-10 flex items-start gap-4 group ${isFirstOfDuplicate ? 'mt-8' : ''}`}>
