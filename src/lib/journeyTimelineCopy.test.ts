@@ -170,6 +170,69 @@ describe('journeyTimelineCards', () => {
     expect(cards[1].label).toBe('Reading Note');
   });
 
+  test('finishing a rekindled journey labels the completion note Completed Read', () => {
+    const cards = journeyTimelineCards([
+      timelineEntry({
+        id: 'misery',
+        log_post_id: 'dnf',
+        note_type: 'dropped',
+        iteration: 1,
+        finished_at: '2026-12-26T00:00:00.000Z',
+        current_page: 369,
+        pages_read: 15,
+        rekindled: true,
+      }),
+      timelineEntry({
+        id: 'misery',
+        log_post_id: 'back',
+        note_type: 'progress',
+        iteration: 1,
+        finished_at: '2026-12-26T00:00:00.000Z',
+        current_page: 369,
+        pages_read: 10,
+        rekindled: true,
+      }),
+      timelineEntry({
+        id: 'misery',
+        log_post_id: 'hold',
+        note_type: 'shelved',
+        iteration: 1,
+        finished_at: '2026-12-26T00:00:00.000Z',
+        current_page: 369,
+        pages_read: 103,
+        rekindled: true,
+      }),
+      timelineEntry({
+        id: 'misery',
+        log_post_id: 'return',
+        note_type: 'progress',
+        iteration: 1,
+        finished_at: '2026-12-26T00:00:00.000Z',
+        current_page: 369,
+        pages_read: 113,
+        rekindled: true,
+      }),
+      timelineEntry({
+        id: 'misery',
+        log_post_id: 'done',
+        note_type: 'general',
+        iteration: 1,
+        finished_at: '2026-12-26T00:00:00.000Z',
+        current_page: 369,
+        rekindled: true,
+      }),
+    ], 3);
+
+    expect(cards.map((card) => card.label)).toEqual([
+      'Journey Ended',
+      'Journey Rekindled',
+      'Journey Put on Hold',
+      'Journey Rekindled',
+      'Completed Read',
+    ]);
+    expect(cards[4].pageSubtext).toBe('');
+  });
+
   test('a currently dropped journey without a dropped note still labels Journey Ended', () => {
     const cards = journeyTimelineCards([
       timelineEntry({
