@@ -60,11 +60,13 @@ export function journeyTimelineLabel(entry: {
   }
   if (noteType === 'shelved') return 'Journey Put on Hold';
   if (noteType === 'dropped') return 'Journey Ended';
-  if (noteType === 'finished') return entry.rekindled ? 'Journey Rekindled' : 'Completed Read';
+  // A finished journey is a Completed Read even when it was rekindled earlier.
+  // Journey Rekindled stays on the first reading note after a drop or a hold.
+  if (noteType === 'finished') return 'Completed Read';
   if (entry.isFirstOfDuplicate) return entry.rekindled ? 'Journey Ended' : 'Journey On Hold';
   if (isFinished) {
     if (currentStatus === 4 && entry.isLatest) return 'Journey Ended';
-    return entry.rekindled ? 'Journey Rekindled' : 'Completed Read';
+    return 'Completed Read';
   }
   return currentStatus === 2 ? 'Active Read' : 'Journey On Hold';
 }
