@@ -247,4 +247,77 @@ describe('journeyTimelineCards', () => {
     expect(cards[0].label).toBe('Journey Ended');
     expect(cards[0].pageSubtext).toBe('Journey ended at page 40');
   });
+
+  test('a single Active Read card shows the journey start line', () => {
+    const cards = journeyTimelineCards([
+      timelineEntry({
+        id: 'orphans',
+        iteration: 1,
+        started_at: '2026-12-27T04:26:36.316Z',
+        current_page: 0,
+      }),
+    ], 2);
+
+    expect(cards[0].label).toBe('Active Read');
+    expect(cards[0].showStartHeader).toBe(true);
+  });
+
+  test('a single Reading Note shows the journey start line', () => {
+    const cards = journeyTimelineCards([
+      timelineEntry({
+        id: 'never-let-me-go',
+        log_post_id: 'session-note',
+        note_type: 'session',
+        iteration: 1,
+        started_at: '2026-12-27T04:26:36.316Z',
+        current_page: 25,
+        pages_read: 25,
+      }),
+    ], 2);
+
+    expect(cards[0].label).toBe('Reading Note');
+    expect(cards[0].showStartHeader).toBe(true);
+  });
+
+  test('a single past journey card keeps its own dates and no start line', () => {
+    const cards = journeyTimelineCards([
+      timelineEntry({
+        id: 'past-read',
+        log_post_id: 'finished-note',
+        note_type: 'finished',
+        iteration: 1,
+        started_at: '2026-11-12T23:00:00.000Z',
+        finished_at: '2026-11-28T00:00:00.000Z',
+        current_page: 0,
+      }),
+    ], 3);
+
+    expect(cards[0].label).toBe('Completed Read');
+    expect(cards[0].showStartHeader).toBe(false);
+  });
+
+  test('a multi-note journey still shows the start line on the first card only', () => {
+    const cards = journeyTimelineCards([
+      timelineEntry({
+        id: 'half-blood',
+        log_post_id: 'first',
+        note_type: 'progress',
+        iteration: 1,
+        started_at: '2026-11-12T23:00:00.000Z',
+        current_page: 505,
+        pages_read: 100,
+      }),
+      timelineEntry({
+        id: 'half-blood',
+        log_post_id: 'second',
+        note_type: 'progress',
+        iteration: 1,
+        started_at: '2026-11-12T23:00:00.000Z',
+        current_page: 505,
+        pages_read: 173,
+      }),
+    ], 2);
+
+    expect(cards.map((card) => card.showStartHeader)).toEqual([true, false]);
+  });
 });

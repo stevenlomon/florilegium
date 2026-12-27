@@ -5,6 +5,7 @@ export type JourneyTimelineEntry = {
   log_post_id?: string | null;
   note_type?: string | null;
   rekindled?: boolean;
+  started_at?: string | null;
   finished_at: string | null;
   iteration: number;
   current_page: number;
@@ -113,6 +114,20 @@ export function journeyTimelinePageSubtext(entry: {
   return '';
 }
 
+// Multi-note journeys already show the start line on the first card.
+// A single Active Read card and a single Reading Note get that same line.
+// A single past journey keeps its own start and finish dates on the card.
+export function journeyShowsStartHeader(input: {
+  startedAt?: string | null;
+  label: string;
+  isFirstCardOfJourney: boolean;
+  cardCountForJourney: number;
+}): boolean {
+  if (!input.startedAt || !input.isFirstCardOfJourney) return false;
+  if (input.cardCountForJourney > 1) return true;
+  return input.label === 'Active Read' || input.label === 'Reading Note';
+}
+
 export function journeyTimelineCards(entries: JourneyTimelineEntry[], statusId: number) {
   const sorted = [...entries].sort((a, b) => a.iteration - b.iteration);
   const journeyIdCounts = new Map<string, number>();
@@ -144,6 +159,12 @@ export function journeyTimelineCards(entries: JourneyTimelineEntry[], statusId: 
         note_type: entry.note_type,
         current_page: entry.current_page,
         pages_read: entry.pages_read,
+      }),
+      showStartHeader: journeyShowsStartHeader({
+        startedAt: entry.started_at,
+        label,
+        isFirstCardOfJourney: thisIdSeenCount === 1,
+        cardCountForJourney: totalForThisId,
       }),
     };
   });
