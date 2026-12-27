@@ -352,12 +352,15 @@ export default function JourneyTimeline({ bookshelfItemId, journeys = [], status
                       </h4>
 
                       <div className="flex items-center gap-3">
-                        <button
-                          onClick={() => startEditing(journey, editKey)}
-                          className="text-xs font-sans text-[#5C613E]/50 hover:text-[#424B2E] md:opacity-0 md:group-hover:opacity-100 transition-opacity"
-                        >
-                          Edit
-                        </button>
+                        {/* Active Read is a placeholder for an open journey with no visible note. For these cards, we hide the Edit button to prevent invalid states */}
+                        {journeyStatusLabel !== 'Active Read' && (
+                          <button
+                            onClick={() => startEditing(journey, editKey)}
+                            className="text-xs font-sans text-[#5C613E]/50 hover:text-[#424B2E] md:opacity-0 md:group-hover:opacity-100 transition-opacity"
+                          >
+                            Edit
+                          </button>
+                        )}
                         <span className={`text-xs font-serif italic ${isFinished ? 'text-[#5C613E]' : 'text-[#424B2E] font-medium'}`}>
                           {totalForThisId === 1
                             ? (isFinished
