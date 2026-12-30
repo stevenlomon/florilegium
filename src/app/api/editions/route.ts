@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getEditionsForWork } from '@/lib/api';
+import { getEditionsForCanonicalWork } from '@/lib/canonical/editions';
 
 // The secure middleman between the browser and Open Library. Once again; the browser never talks directly to Open Library! These routes 
 // are the part of the code that uses the `api.ts` API functions
@@ -13,7 +13,7 @@ export async function GET(request: Request) {
 
   try {
     // Cache and conditional Labor Illusion is already taken care of by
-    const editions = await getEditionsForWork(workId);
+    const editions = await getEditionsForCanonicalWork(workId);
 
     return NextResponse.json({ success: "ok", data: editions });
   } catch (error) {

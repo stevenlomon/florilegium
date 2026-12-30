@@ -41,7 +41,10 @@ export default function SearchResultsGrid({ searchResults }: SearchResultsGridPr
           // Same Defensive Data Parsing. The need for this Client just proves it even strong: Open Library data is unfortunately extremely messy haha
           const title = work.title;
           const author = work.author_name ? work.author_name[0] : 'Unknown Author';
-          const firstPublishYear = work.first_publish_year || 'Unknown Year';
+          const rawYear = work.first_publish_year;
+          const firstPublishYear = typeof rawYear === 'number'
+            ? (rawYear < 0 ? `${Math.abs(rawYear)} BCE` : rawYear)
+            : 'Unknown Year';
           // Open Library keys look like "/works/OL12345W". We strip the prefix for our own routing
           const workId = work.key.replace('/works/', '');
           const hasFailed = failedImages.includes(workId);

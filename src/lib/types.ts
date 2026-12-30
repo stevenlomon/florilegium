@@ -23,6 +23,7 @@ export interface Book {
   page_count_estimate: number | null; // Our old page_count column..
   page_count_exact?: number | null;   // .. now split into two distinct columns
   default_edition_id?: string | null; // Won't always be available, not even the key. `string`, `null` or `undefined`
+  edition_count?: number; // Used when collapsing sibling Open Library works
   editions?: Edition[]; // The array of specific editions we map out
   isbn?: string | null; // ISBN is now brought to the Work level too for the default edition
   first_publish_year?: number | null; // Needed here for the Detailed View page. Can be undefined, hence the `?`
@@ -50,11 +51,29 @@ export interface TrackBook {
   horizon_slot: number | null; // Needed for Horizon recognition!
 }
 
+export interface CanonicalWork {
+  id: string;
+  display_title: string | null;
+  display_author: string | null;
+  original_year: number | null;
+  anchor_ol_work_id: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CanonicalWorkMember {
+  canonical_work_id: string;
+  ol_work_id: string;
+  is_anchor: boolean;
+  edition_count: number | null;
+}
+
 export interface BookshelfItem {
   bookshelf_item_id: string;
   status_id: number;
   user_rating: number | null;
   book_id: number; // It's an integer in our Postgres db!
+  canonical_work_id: string | null; // Phase 2 (#365); null until backfill
   external_id: string | null;
   title: string;
   author: string;

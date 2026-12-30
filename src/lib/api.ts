@@ -1,5 +1,11 @@
 import { Book, Author, Edition } from './types';
-import { MAX_EDITIONS_FOR_PAGE_COUNT_ESTIMATE, MAX_EDITIONS_FOR_EDITION_SWITCHER, OPEN_LIBRARY_PAGE_SEARCH_RESULT_LIMIT as LIMIT } from './constants';
+import {
+  MAX_EDITIONS_FOR_PAGE_COUNT_ESTIMATE,
+  MAX_EDITIONS_FOR_EDITION_SWITCHER,
+  OPEN_LIBRARY_PAGE_SEARCH_RESULT_LIMIT as LIMIT,
+  SEARCH_ARCHIVE_FETCH_LIMIT,
+  SEARCH_DROPDOWN_FETCH_LIMIT,
+} from './constants';
 
 // For our communication with the Open Library (dropped Gutenberg) where we'll get all book data
 const BASE_URL = 'https://openlibrary.org';
@@ -119,8 +125,8 @@ export const searchBooks = async (query: string, page = 1, limit = 5) => { // Ke
     const params = new URLSearchParams({
       q: normalizedQuery,
       page: page.toString(),
-      limit: limit.toString(),
-      fields: 'key,title,author_name,subject,cover_i,editions,editions.key,editions.number_of_pages' // We explicitly ask only for what we need. Now includes editions and page count
+      limit: Math.max(limit, SEARCH_DROPDOWN_FETCH_LIMIT).toString(),
+      fields: 'key,title,author_name,subject,cover_i,edition_count,editions,editions.key,editions.number_of_pages' // We explicitly ask only for what we need. Now includes editions and page count
     });
 
     const res = await fetchWithRetry(`${BASE_URL}/search.json?${params.toString()}`, {
@@ -159,12 +165,16 @@ export const searchBooks = async (query: string, page = 1, limit = 5) => { // Ke
         page_count_estimate: typeof bestEdition?.number_of_pages === 'number' && bestEdition.number_of_pages >= 25 ? bestEdition.number_of_pages : null,
         page_count_exact: null,
         default_edition_id: editionId,
+        edition_count: doc.edition_count || 0,
       };
     });
 
+    const { collapseDropdownHits } = await import('@/lib/canonical/collapse-search');
+    const collapsedBooks = (await collapseDropdownHits(mappedBooks)).slice(0, limit);
+
     // Save to cache before returning, now using our bounded LRU
-    setBoundedCache(searchDeskCache, cacheKey, mappedBooks, MAX_SEARCH_CACHE_SIZE);
-    return { results: mappedBooks };
+    setBoundedCache(searchDeskCache, cacheKey, collapsedBooks, MAX_SEARCH_CACHE_SIZE);
+    return { results: collapsedBooks };
 
   } catch (error) {
     // Whether `error` is already of type Error or not, we log the raw, ugly error to the server console for US to debug
@@ -204,9 +214,9 @@ export const searchArchive = async (query: string, page = 1) => {
     // We now explicitly restrict fields to avoid bloated responses and timeouts
     const params = new URLSearchParams({
       q: normalizedQuery, // We drop `encodeURIComponent` now that we have `URLSearchParams` to avoid double encoding
-      page: page.toString(), // `page` and `limit` were parsed into strings in the earlier code eventually so might as 
-      limit: LIMIT.toString(), // well pass them as strings to begin with
-      fields: 'key,title,author_name,cover_i,first_publish_year,edition_count',
+      page: '1',
+      limit: SEARCH_ARCHIVE_FETCH_LIMIT.toString(),
+      fields: 'key,title,author_name,cover_i,first_publish_year,edition_count,subject',
     });
 
     const res = await fetchWithRetry(`${BASE_URL}/search.json?${params.toString()}`, {
@@ -220,9 +230,13 @@ export const searchArchive = async (query: string, page = 1) => {
     }
 
     const data = await res.json();
-    const searchResults: Record<string, unknown>[] = data.docs || [];
-    const totalResults = data.numFound || 0;
-    const totalPages = Math.ceil(totalResults / LIMIT);
+    const rawResults: Record<string, unknown>[] = data.docs || [];
+    const { collapseArchiveHits } = await import('@/lib/canonical/collapse-search');
+    const collapsedResults = await collapseArchiveHits(rawResults);
+    const totalResults = collapsedResults.length;
+    const totalPages = Math.max(1, Math.ceil(totalResults / LIMIT));
+    const start = (page - 1) * LIMIT;
+    const searchResults = collapsedResults.slice(start, start + LIMIT);
 
     const elapsed = Date.now() - startTime;
     if (elapsed < TARGET_LATENCY) {
@@ -429,92 +443,64 @@ export const getBookById = async (id: string): Promise<Book> => {
   }
 };
 
-// Dedicated API function purely for fetching Editions for a Work using our new constant
-// Now handles both Work IDs (ending in W) and Edition IDs (ending in M)
-export const getEditionsForWork = async (identifier: string): Promise<Edition[]> => {
-  // Before jumping into the try and potentially fetching, we check cache!
-  const cached = editionsDeskCache.get(identifier);
-  if (cached) {
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    return cached;
-  }
+export function readEditionsCache(key: string): Edition[] | undefined {
+  return editionsDeskCache.get(key);
+}
 
-  try {
-    // Flexible Labor Illusion! 
-    const TARGET_LATENCY = 1400; // 1.4 seconds for editions
-    const startTime = Date.now();
-
-    let workId = identifier;
-
-    // If the identifier is an Edition ID (typically ends with 'M'), resolve the parent Work ID first!
-    if (identifier.toUpperCase().endsWith('M')) {
-      const bookRes = await fetchWithRetry(`${BASE_URL}/books/${identifier}.json`, {
-        headers: getHeaders(),
-        signal: AbortSignal.timeout(10000), // Enforce the same 10s timeout we use elsewhere
-      });
-      if (bookRes.ok) {
-        const bookData = await bookRes.json();
-        if (bookData.works && bookData.works.length > 0 && bookData.works[0].key) {
-          workId = bookData.works[0].key.split('/').pop();
-        }
-      }
+export function writeEditionsCache(key: string, editions: Edition[]): void {
+  setBoundedCache(editionsDeskCache, key, editions, MAX_EDITIONS_CACHE_SIZE);
+  for (const edition of editions) {
+    if (edition.id) {
+      editionsDeskCache.set(edition.id, editions);
     }
+  }
+}
 
-    // This fetch now remains completely untouched!
-    const res = await fetchWithRetry(`${BASE_URL}/works/${workId}/editions.json?limit=${MAX_EDITIONS_FOR_EDITION_SWITCHER}`, {
-      headers: getHeaders(),
-      signal: AbortSignal.timeout(10000),
-      next: { revalidate: 3600 } // Combining our own cache with Next.js Data Cache!
+export async function fetchEditionsForOlWork(workId: string): Promise<Edition[]> {
+  const cached = editionsDeskCache.get(`ol-work:${workId}`);
+  if (cached) return cached;
+
+  const res = await fetchWithRetry(`${BASE_URL}/works/${workId}/editions.json?limit=${MAX_EDITIONS_FOR_EDITION_SWITCHER}`, {
+    headers: getHeaders(),
+    signal: AbortSignal.timeout(10000),
+    next: { revalidate: 3600 }
+  });
+
+  if (!res.ok) throw new Error(`Open Library API returned status: ${res.status}`);
+
+  const data = await res.json();
+  const editions = data.entries || [];
+
+  const completeEditions: Edition[] = editions
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    .filter((ed: any) => ed && ed.key && ed.covers && ed.covers.length > 0)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    .map((ed: any) => {
+      const editionId = ed.key ? ed.key.split('/').pop() : Math.random().toString();
+      const edCoverId = ed.covers[0];
+      const primaryIsbn = ed.isbn_13?.[0] || ed.isbn_10?.[0] || null;
+
+      return {
+        id: editionId,
+        title: ed.title || 'Unknown Title',
+        cover_image_url: `${COVER_BASE_URL}/${edCoverId}-M.jpg`,
+        page_count: typeof ed.number_of_pages === 'number' && ed.number_of_pages >= 25 ? ed.number_of_pages : null,
+        publish_date: ed.publish_date || null,
+        isbn: primaryIsbn,
+      };
     });
 
-    if (!res.ok) throw new Error(`Open Library API returned status: ${res.status}`);
+  setBoundedCache(editionsDeskCache, `ol-work:${workId}`, completeEditions, MAX_EDITIONS_CACHE_SIZE);
+  return completeEditions;
+}
 
-    const data = await res.json();
-    const editions = data.entries || [];
-
-    // Update to the filter: A complete edition now requires a cover scan for visual resonance and ISBN! Page count *not* required as
-    // the user will fill in custom_page_count when assigning a book as Currently Reading!
-    const completeEditions: Edition[] = editions
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .filter((ed: any) => ed && ed.key && ed.covers && ed.covers.length > 0)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .map((ed: any) => {
-        const editionId = ed.key ? ed.key.split('/').pop() : Math.random().toString();
-        const edCoverId = ed.covers[0];
-
-        // Extract primary ISBN (prefer ISBN-13, fallback to ISBN-10)
-        const primaryIsbn = ed.isbn_13?.[0] || ed.isbn_10?.[0] || null;
-
-        return {
-          id: editionId,
-          title: ed.title || 'Unknown Title',
-          cover_image_url: `${COVER_BASE_URL}/${edCoverId}-M.jpg`,
-          // UPDATED: Treat anything under 25 pages as "Length unknown"
-          page_count: typeof ed.number_of_pages === 'number' && ed.number_of_pages >= 25 ? ed.number_of_pages : null,
-          publish_date: ed.publish_date || null,
-          isbn: primaryIsbn,
-        };
-      });
-
-    const elapsed = Date.now() - startTime;
-    if (elapsed < TARGET_LATENCY) {
-      await new Promise(resolve => setTimeout(resolve, TARGET_LATENCY - elapsed));
-    }
-    
-    // Before returning, update our current session "Desk Cache" memory with the resource. Now using LRU!
-    setBoundedCache(editionsDeskCache, identifier, completeEditions, MAX_EDITIONS_CACHE_SIZE);
-
-    // And for editions we also index every individual edition in this list!
-    for (const ed of completeEditions) {
-      if (ed.id) {
-        editionsDeskCache.set(ed.id, completeEditions);
-      }
-    }
-
-    return completeEditions;
+// Handles Work IDs, Edition IDs, and Canonical Work ids. The Edition Switcher reads the pooled printings.
+export const getEditionsForWork = async (identifier: string): Promise<Edition[]> => {
+  try {
+    const { getEditionsForCanonicalWork } = await import('@/lib/canonical/editions');
+    return await getEditionsForCanonicalWork(identifier);
   } catch (error) {
     console.error(`Error fetching editions for identifier ${identifier}:`, error);
-    // Surface the failure so the UI displays an **honest error** rather than a false zero-state
     if (error instanceof Error) {
       throw error;
     } else {
