@@ -63,15 +63,16 @@ export async function getDetailedBookshelf(): Promise<BookshelfItem[]> {
         bi.horizon_slot, -- For the new Horizon Crest!
         bi.added_at,
         bi.custom_cover_url,
+        bi.canonical_work_id,
         b.id AS book_id,
         b.external_id,
         b.title,
         b.author,
         b.cover_image_url,
         b.first_publish_year,
-        b.original_year,
-        b.display_title,
-        b.display_author,
+        COALESCE(cw.original_year, b.original_year) AS original_year,
+        COALESCE(cw.display_title, b.display_title) AS display_title,
+        COALESCE(cw.display_author, b.display_author) AS display_author,
         COALESCE(b.page_count_estimate, CASE WHEN b.page_count_exact IS NOT NULL THEN GREATEST(50, ROUND(b.page_count_exact / 50.0) * 50) END) AS page_count_estimate, -- In order to sort by it! Now grabs page_count_estimate falling back to page_count_exact rounded to nearest 50; NULL when both are missing
         b.page_count_exact,
         bi.custom_page_count,
@@ -125,11 +126,12 @@ export async function getDetailedBookshelf(): Promise<BookshelfItem[]> {
           ) AS tags
       FROM "Bookshelf_Item" bi
       JOIN "Book" b ON bi.book_id = b.id
+      LEFT JOIN "Canonical_Work" cw ON bi.canonical_work_id = cw.id
       LEFT JOIN "Recommendation_Context_Row" rcr ON bi.id = rcr.bookshelf_item_id
       LEFT JOIN "Bookshelf_Item_Tag" bit ON bi.id = bit.bookshelf_item_id
       LEFT JOIN "Tag" t ON bit.tag_id = t.id
       WHERE bi.user_id = $1
-      GROUP BY bi.id, b.id
+      GROUP BY bi.id, b.id, cw.id
       ORDER BY bi.added_at DESC
     `,
     values: [user.id]
@@ -147,15 +149,7 @@ export async function checkBookInBookshelf(externalId: string): Promise<boolean>
   const user = await getCurrentUser();
   if (!user) return false;
 
-  const query = {
-    // name: 'check-book-in-bookshelf',
-    // `SELECT 1` is completely new to me, this is my first time seeing it. But it's a super neat tool to have in our SQL Toolbox! It's
-    // super efficient in situtations like these where we actually don't wanna fetch any row data from our database, we simply want the 
-    // answer to the question: Is there a match of this instance in the database? It's a boolean question! So we can think of `SELECT 1` 
-    // as the boolean answer!
-    //  It completely ignores the columns. If it finds a matching row, it doesn't read the data on the disk at all. It just spits back 
-    // the literal number 1. The data payload arriving to our server is a super lightweight `[ { "?column?": 1 } ]`
-    // And this is perfect for the final check of this file! Is rowCount greater than 0? (or 1 or larger?) Boolean question, boolean answer 
+  const exact = await pool.query({
     text: `
       SELECT 1 
       FROM "Bookshelf_Item" bi 
@@ -163,11 +157,53 @@ export async function checkBookInBookshelf(externalId: string): Promise<boolean>
       WHERE bi.user_id = $1 AND b.external_id = $2
     `,
     values: [user.id, externalId]
-  };
+  });
+  if (exact.rowCount !== null && exact.rowCount > 0) return true;
 
-  const res = await pool.query(query);
-  // If rowCount is greater than 0, the book is already in the bookshelf!
-  return res.rowCount !== null && res.rowCount > 0;
+  try {
+    const { resolveOlWorkId } = await import('@/lib/canonical/ol');
+    const { findCanonicalByMemberOlWorkId, listMembers } = await import('@/lib/db/canonical');
+    const olWorkId = await resolveOlWorkId(externalId);
+    const canonical = await findCanonicalByMemberOlWorkId(olWorkId);
+    if (!canonical) return false;
+
+    const byCanonical = await pool.query({
+      text: `
+        SELECT 1
+        FROM "Bookshelf_Item"
+        WHERE user_id = $1 AND canonical_work_id = $2
+      `,
+      values: [user.id, canonical.id],
+    });
+    if (byCanonical.rowCount !== null && byCanonical.rowCount > 0) return true;
+
+    const members = await listMembers(canonical.id);
+    const memberIds = members.map((member) => member.ol_work_id);
+    const shelfRows = await pool.query({
+      text: `
+        SELECT b.external_id
+        FROM "Bookshelf_Item" bi
+        JOIN "Book" b ON bi.book_id = b.id
+        WHERE bi.user_id = $1
+      `,
+      values: [user.id],
+    });
+
+    for (const row of shelfRows.rows as Array<{ external_id: string | null }>) {
+      if (!row.external_id) continue;
+      if (memberIds.includes(row.external_id)) return true;
+      try {
+        const shelfWorkId = await resolveOlWorkId(row.external_id);
+        if (memberIds.includes(shelfWorkId)) return true;
+      } catch {
+        continue;
+      }
+    }
+  } catch (error) {
+    console.warn('[canonical] already-on-shelf lookup skipped:', error);
+  }
+
+  return false;
 };
 
 // Simple function to fetch page count estimate and exact count from the database

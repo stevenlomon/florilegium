@@ -74,19 +74,84 @@ export async function POST(req: Request) {
     // We now expect that this can contain horizon_slot but also need to be prepared that it might be undefined!
     const { book_id, status_id, horizon_slot = null } = body; // horizon_slot defaults to null
 
+    let canonicalWorkId: string | null = null;
+    try {
+      const bookRes = await pool.query(
+        `SELECT external_id FROM "Book" WHERE id = $1`,
+        [book_id]
+      );
+      const externalId = bookRes.rows[0]?.external_id as string | undefined;
+      if (externalId) {
+        const { ensureCanonicalForIdentifier } = await import('@/lib/canonical/cluster');
+        const { listMembers } = await import('@/lib/db/canonical');
+        const { resolveOlWorkId } = await import('@/lib/canonical/ol');
+        const canonical = await ensureCanonicalForIdentifier(externalId);
+        if (canonical) {
+          canonicalWorkId = canonical.id;
+          const members = await listMembers(canonical.id);
+          const memberIds = members.map((member) => member.ol_work_id);
+          const existingRows = await pool.query(
+            `
+              SELECT bi.id, bi.book_id, bi.status_id, bi.canonical_work_id, b.external_id
+              FROM "Bookshelf_Item" bi
+              JOIN "Book" b ON bi.book_id = b.id
+              WHERE bi.user_id = $1
+            `,
+            [user.id]
+          );
+
+          for (const row of existingRows.rows as Array<{
+            id: string;
+            book_id: number;
+            status_id: number;
+            canonical_work_id: string | null;
+            external_id: string | null;
+          }>) {
+            if (row.canonical_work_id === canonical.id) {
+              return NextResponse.json({
+                success: "ok",
+                data: { id: row.id, user_id: user.id, book_id: row.book_id, status_id: row.status_id }
+              });
+            }
+            if (!row.external_id) continue;
+            if (memberIds.includes(row.external_id)) {
+              return NextResponse.json({
+                success: "ok",
+                data: { id: row.id, user_id: user.id, book_id: row.book_id, status_id: row.status_id }
+              });
+            }
+            try {
+              const shelfWorkId = await resolveOlWorkId(row.external_id);
+              if (memberIds.includes(shelfWorkId)) {
+                return NextResponse.json({
+                  success: "ok",
+                  data: { id: row.id, user_id: user.id, book_id: row.book_id, status_id: row.status_id }
+                });
+              }
+            } catch {
+              continue;
+            }
+          }
+        }
+      }
+    } catch (clusterError) {
+      console.warn("[canonical] add-to-bookshelf clustering skipped:", clusterError);
+    }
+
     const query = {
       // name: 'upsert-user-bookshelf-item',
       // `ON CONFLICT`, `DO UPDATE SET` and `COALESCE` all work in harmony to ensure no duplicates
       text: `
-        INSERT INTO "Bookshelf_Item"(id, user_id, book_id, status_id, horizon_slot) 
-        VALUES($1, $2, $3, $4, $5)
+        INSERT INTO "Bookshelf_Item"(id, user_id, book_id, status_id, horizon_slot, canonical_work_id) 
+        VALUES($1, $2, $3, $4, $5, $6)
         ON CONFLICT (user_id, book_id) 
         DO UPDATE SET 
           status_id = EXCLUDED.status_id,
-          horizon_slot = COALESCE(EXCLUDED.horizon_slot, "Bookshelf_Item".horizon_slot)
+          horizon_slot = COALESCE(EXCLUDED.horizon_slot, "Bookshelf_Item".horizon_slot),
+          canonical_work_id = COALESCE("Bookshelf_Item".canonical_work_id, EXCLUDED.canonical_work_id)
         RETURNING *
       `,
-      values: [itemId, user.id, book_id, status_id, horizon_slot]
+      values: [itemId, user.id, book_id, status_id, horizon_slot, canonicalWorkId]
     }
     const res = await pool.query(query);
     const item = res.rows[0];
@@ -401,15 +466,44 @@ export async function PATCH(req: Request) {
 
     // Our book_id "Gatekeeper" handles Edition Swapping by updating the linked book_id!
     if (book_id !== undefined) {
+      let canonicalWorkId: string | null = null;
+      try {
+        const currentRes = await pool.query(
+          `
+            SELECT bi.canonical_work_id, b.external_id AS current_external_id
+            FROM "Bookshelf_Item" bi
+            JOIN "Book" b ON bi.book_id = b.id
+            WHERE bi.id = $1 AND bi.user_id = $2
+          `,
+          [bookshelf_item_id, user.id]
+        );
+        const newBookRes = await pool.query(
+          `SELECT external_id FROM "Book" WHERE id = $1`,
+          [book_id]
+        );
+        const { ensureCanonicalForIdentifier } = await import('@/lib/canonical/cluster');
+        canonicalWorkId = currentRes.rows[0]?.canonical_work_id
+          ?? (currentRes.rows[0]?.current_external_id
+            ? (await ensureCanonicalForIdentifier(currentRes.rows[0].current_external_id))?.id ?? null
+            : null)
+          ?? (newBookRes.rows[0]?.external_id
+            ? (await ensureCanonicalForIdentifier(newBookRes.rows[0].external_id))?.id ?? null
+            : null);
+      } catch (clusterError) {
+        console.warn("[canonical] edition-switch clustering skipped:", clusterError);
+      }
+
       const query = {
         // name: 'update-bookshelf-item-book-id',
         text: `
       UPDATE "Bookshelf_Item"
-      SET book_id = $1
+      SET
+        book_id = $1,
+        canonical_work_id = COALESCE(canonical_work_id, $4)
       WHERE id = $2 AND user_id = $3
       RETURNING *
     `,
-        values: [book_id, bookshelf_item_id, user.id]
+        values: [book_id, bookshelf_item_id, user.id, canonicalWorkId]
       };
 
       const res = await pool.query(query);

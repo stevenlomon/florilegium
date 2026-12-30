@@ -1,4 +1,5 @@
 import { getBookById } from '@/lib/api';
+import { ensureCanonicalForIdentifier } from '@/lib/canonical/cluster';
 import { checkBookInBookshelf, backfillPageCounts, getStoredPageCounts, getStoredBookEditorial } from '@/lib/db/bookshelf';
 import { notFound } from 'next/navigation';
 import BackButton from '@/components/detail-page/BackButton';
@@ -25,6 +26,13 @@ export default async function DetailedViewPage({ params }: { params: Promise<{ i
 
     // Now we can say with certainty: if the code reaches here, it's a 503 or timeout! Trigger `error.tsx`!
     throw error;
+  }
+
+  let canonical = null;
+  try {
+    canonical = await ensureCanonicalForIdentifier(id);
+  } catch (error) {
+    console.warn(`[canonical] clustering skipped for ${id}:`, error);
   }
 
   // With the book fetched server side, we can now run this server side check to see if it's in the user's bookshelf or not
@@ -57,6 +65,12 @@ export default async function DetailedViewPage({ params }: { params: Promise<{ i
       book.display_title = storedEditorial.display_title;
       book.display_author = storedEditorial.display_author;
     }
+  }
+
+  if (canonical) {
+    if (canonical.display_title) book.display_title = canonical.display_title;
+    if (canonical.display_author) book.display_author = canonical.display_author;
+    if (canonical.original_year != null) book.original_year = canonical.original_year;
   }
 
   // Fallback if the API returns nothing
