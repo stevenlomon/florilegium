@@ -84,53 +84,32 @@ export async function POST(req: Request) {
       if (externalId) {
         const { ensureCanonicalForIdentifier } = await import('@/lib/canonical/cluster');
         const { listMembers } = await import('@/lib/db/canonical');
-        const { resolveOlWorkId } = await import('@/lib/canonical/ol');
         const canonical = await ensureCanonicalForIdentifier(externalId);
         if (canonical) {
           canonicalWorkId = canonical.id;
           const members = await listMembers(canonical.id);
           const memberIds = members.map((member) => member.ol_work_id);
-          const existingRows = await pool.query(
+          const existing = await pool.query(
             `
-              SELECT bi.id, bi.book_id, bi.status_id, bi.canonical_work_id, b.external_id
+              SELECT bi.id, bi.book_id, bi.status_id
               FROM "Bookshelf_Item" bi
               JOIN "Book" b ON bi.book_id = b.id
               WHERE bi.user_id = $1
+                AND (
+                  bi.canonical_work_id = $2
+                  OR b.external_id = ANY($3::text[])
+                )
+              LIMIT 1
             `,
-            [user.id]
+            [user.id, canonical.id, memberIds]
           );
 
-          for (const row of existingRows.rows as Array<{
-            id: string;
-            book_id: number;
-            status_id: number;
-            canonical_work_id: string | null;
-            external_id: string | null;
-          }>) {
-            if (row.canonical_work_id === canonical.id) {
-              return NextResponse.json({
-                success: "ok",
-                data: { id: row.id, user_id: user.id, book_id: row.book_id, status_id: row.status_id }
-              });
-            }
-            if (!row.external_id) continue;
-            if (memberIds.includes(row.external_id)) {
-              return NextResponse.json({
-                success: "ok",
-                data: { id: row.id, user_id: user.id, book_id: row.book_id, status_id: row.status_id }
-              });
-            }
-            try {
-              const shelfWorkId = await resolveOlWorkId(row.external_id);
-              if (memberIds.includes(shelfWorkId)) {
-                return NextResponse.json({
-                  success: "ok",
-                  data: { id: row.id, user_id: user.id, book_id: row.book_id, status_id: row.status_id }
-                });
-              }
-            } catch {
-              continue;
-            }
+          if (existing.rowCount !== null && existing.rowCount > 0) {
+            const row = existing.rows[0];
+            return NextResponse.json({
+              success: "ok",
+              data: { id: row.id, user_id: user.id, book_id: row.book_id, status_id: row.status_id }
+            });
           }
         }
       }

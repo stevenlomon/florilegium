@@ -161,44 +161,28 @@ export async function checkBookInBookshelf(externalId: string): Promise<boolean>
   if (exact.rowCount !== null && exact.rowCount > 0) return true;
 
   try {
-    const { resolveOlWorkId } = await import('@/lib/canonical/ol');
-    const { findCanonicalByMemberOlWorkId, listMembers } = await import('@/lib/db/canonical');
-    const olWorkId = await resolveOlWorkId(externalId);
-    const canonical = await findCanonicalByMemberOlWorkId(olWorkId);
+    const { findExistingCanonicalForIdentifier } = await import('@/lib/canonical/cluster');
+    const { listMembers } = await import('@/lib/db/canonical');
+    const canonical = await findExistingCanonicalForIdentifier(externalId);
     if (!canonical) return false;
-
-    const byCanonical = await pool.query({
-      text: `
-        SELECT 1
-        FROM "Bookshelf_Item"
-        WHERE user_id = $1 AND canonical_work_id = $2
-      `,
-      values: [user.id, canonical.id],
-    });
-    if (byCanonical.rowCount !== null && byCanonical.rowCount > 0) return true;
 
     const members = await listMembers(canonical.id);
     const memberIds = members.map((member) => member.ol_work_id);
-    const shelfRows = await pool.query({
+    const sibling = await pool.query({
       text: `
-        SELECT b.external_id
+        SELECT 1
         FROM "Bookshelf_Item" bi
         JOIN "Book" b ON bi.book_id = b.id
         WHERE bi.user_id = $1
+          AND (
+            bi.canonical_work_id = $2
+            OR b.external_id = ANY($3::text[])
+          )
+        LIMIT 1
       `,
-      values: [user.id],
+      values: [user.id, canonical.id, memberIds],
     });
-
-    for (const row of shelfRows.rows as Array<{ external_id: string | null }>) {
-      if (!row.external_id) continue;
-      if (memberIds.includes(row.external_id)) return true;
-      try {
-        const shelfWorkId = await resolveOlWorkId(row.external_id);
-        if (memberIds.includes(shelfWorkId)) return true;
-      } catch {
-        continue;
-      }
-    }
+    if (sibling.rowCount !== null && sibling.rowCount > 0) return true;
   } catch (error) {
     console.warn('[canonical] already-on-shelf lookup skipped:', error);
   }

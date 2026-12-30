@@ -36,6 +36,15 @@ async function resolveMemberWorkIds(identifier: string): Promise<{ cacheKeys: st
     };
   }
 
+  const directCanonical = await findCanonicalByMemberOlWorkId(identifier);
+  if (directCanonical) {
+    const members = await listMembers(directCanonical.id);
+    return {
+      cacheKeys: [identifier, directCanonical.id, directCanonical.anchor_ol_work_id],
+      olWorkIds: members.map((member) => member.ol_work_id),
+    };
+  }
+
   const olWorkId = await resolveOlWorkId(identifier);
   const canonical = await findCanonicalByMemberOlWorkId(olWorkId);
   if (canonical) {

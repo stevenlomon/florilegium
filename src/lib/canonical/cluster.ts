@@ -191,24 +191,57 @@ async function attachJoinableToCanonical(
   return (await getCanonicalWork(canonical.id)) ?? canonical;
 }
 
+async function completeSeedClusterIfNeeded(
+  olWorkId: string,
+  existing: CanonicalWork
+): Promise<CanonicalWork> {
+  const seed = findClassicSeedByOlWorkId(olWorkId);
+  if (!seed) return existing;
+
+  const members = await listMembers(existing.id);
+  const memberIds = new Set(members.map((member) => member.ol_work_id));
+  const complete = seed.member_ol_work_ids.every((memberId) => memberIds.has(memberId))
+    && existing.anchor_ol_work_id === seed.anchor_ol_work_id;
+  if (complete) return existing;
+
+  return (await ensureSeedCluster(olWorkId)) ?? existing;
+}
+
+export async function findExistingCanonicalForIdentifier(identifier: string): Promise<CanonicalWork | null> {
+  if (UUID.test(identifier)) {
+    return getCanonicalWork(identifier);
+  }
+  if (!isOlIdentifier(identifier)) return null;
+
+  const direct = await findCanonicalByMemberOlWorkId(identifier);
+  if (direct) return direct;
+
+  if (!identifier.toUpperCase().endsWith('M')) return null;
+
+  const olWorkId = await resolveOlWorkId(identifier);
+  return findCanonicalByMemberOlWorkId(olWorkId);
+}
+
 export async function ensureCanonicalForOlWorkId(olWorkId: string): Promise<CanonicalWork | null> {
   return withClusterLock(() => ensureCanonicalForOlWorkIdUnlocked(olWorkId));
 }
 
 async function ensureCanonicalForOlWorkIdUnlocked(olWorkId: string): Promise<CanonicalWork | null> {
+  const existingMember = await findCanonicalByMemberOlWorkId(olWorkId);
+  if (existingMember) {
+    return completeSeedClusterIfNeeded(olWorkId, existingMember);
+  }
+
   const resolvedId = await resolveOlWorkId(olWorkId);
-  const existing = await findCanonicalByMemberOlWorkId(resolvedId)
-    ?? (resolvedId !== olWorkId ? await findCanonicalByMemberOlWorkId(olWorkId) : null);
+  const existing = resolvedId !== olWorkId
+    ? await findCanonicalByMemberOlWorkId(resolvedId)
+    : null;
+  if (existing) {
+    return completeSeedClusterIfNeeded(resolvedId, existing);
+  }
 
   const seeded = await ensureSeedCluster(resolvedId);
   if (seeded) return seeded;
-
-  if (existing) {
-    const members = await listMembers(existing.id);
-    const seedMember = members.find((member) => findClassicSeedByOlWorkId(member.ol_work_id));
-    if (seedMember) return (await ensureSeedCluster(seedMember.ol_work_id)) ?? existing;
-    if (members.length > 1) return existing;
-  }
 
   let work: WorkMatchRecord | null = null;
   try {
@@ -250,6 +283,13 @@ export async function ensureCanonicalForIdentifier(identifier: string): Promise<
     return getCanonicalWork(identifier);
   }
   if (!isOlIdentifier(identifier)) return null;
+
+  if (!identifier.toUpperCase().endsWith('M')) {
+    const existing = await findCanonicalByMemberOlWorkId(identifier);
+    if (existing) {
+      return withClusterLock(() => completeSeedClusterIfNeeded(identifier, existing));
+    }
+  }
 
   const olWorkId = await resolveOlWorkId(identifier);
   return ensureCanonicalForOlWorkId(olWorkId);
