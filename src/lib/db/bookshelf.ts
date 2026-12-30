@@ -168,6 +168,7 @@ export async function checkBookInBookshelf(externalId: string): Promise<boolean>
 
     const members = await listMembers(canonical.id);
     const memberIds = members.map((member) => member.ol_work_id);
+    // Same sibling rule as shelfRowMatchesCanonicalSibling: canonical_work_id, or a member Open Library id.
     const sibling = await pool.query({
       text: `
         SELECT 1

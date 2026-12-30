@@ -2,6 +2,7 @@ import {
   authorsCompatible,
   isSeparateWorkRecord,
   normalizeTitle,
+  preferredLatinLabel,
   sharedIdentifier,
   titleSimilarity,
 } from './normalize';
@@ -60,6 +61,17 @@ describe('isSeparateWorkRecord', () => {
 
   test('leaves the authored Iliad alone', () => {
     expect(isSeparateWorkRecord('The Iliad', ['Epic poetry', 'Fiction'])).toBe(false);
+  });
+});
+
+describe('preferredLatinLabel', () => {
+  test('prefers a Latin title over original-script labels', () => {
+    expect(preferredLatinLabel(['Ἰλιάς', 'The Iliad'])).toBe('The Iliad');
+    expect(preferredLatinLabel(['ドグラ・マグラ', 'Dogra magra'])).toBe('Dogra magra');
+  });
+
+  test('keeps the first Latin label, so Dogra magra wins over Dogura magura', () => {
+    expect(preferredLatinLabel(['Dogra magra', 'Dogura magura'])).toBe('Dogra magra');
   });
 });
 

@@ -12,6 +12,7 @@ import {
   searchTitleCandidates,
 } from '@/lib/canonical/ol';
 import { preferredLatinLabel, isSeparateWorkRecord } from '@/lib/canonical/normalize';
+import { groupSearchWindowRecords } from '@/lib/canonical/search-window';
 import { findClassicSeedByOlWorkId } from '@/lib/canonical/seed-classics';
 import {
   absorbCanonicalWork,
@@ -306,14 +307,6 @@ export async function ensureCanonicalsForOlWorkIds(olWorkIds: string[]): Promise
   });
 }
 
-function findRoot(parent: Map<string, string>, id: string): string {
-  const current = parent.get(id) ?? id;
-  if (current === id) return id;
-  const root = findRoot(parent, current);
-  parent.set(id, root);
-  return root;
-}
-
 async function applySeedIfPresent(canonical: CanonicalWork, members: WorkMatchRecord[]): Promise<void> {
   const stored = await listMembers(canonical.id);
   const seedMember = stored.find((member) => findClassicSeedByOlWorkId(member.ol_work_id))
@@ -371,9 +364,6 @@ export async function clusterSearchWindow(records: WorkMatchRecord[]): Promise<v
   if (works.length === 0) return;
 
   await withClusterLock(async () => {
-    const parent = new Map<string, string>();
-    for (const work of works) parent.set(work.olWorkId, work.olWorkId);
-
     const enriched = new Map<string, WorkMatchRecord>();
     async function enrichCached(work: WorkMatchRecord): Promise<WorkMatchRecord> {
       const cached = enriched.get(work.olWorkId);
@@ -382,15 +372,6 @@ export async function clusterSearchWindow(records: WorkMatchRecord[]): Promise<v
       enriched.set(work.olWorkId, next);
       unique.set(work.olWorkId, next);
       return next;
-    }
-
-    for (const work of works) {
-      const seed = findClassicSeedByOlWorkId(work.olWorkId);
-      if (!seed) continue;
-      for (const memberId of seed.member_ol_work_ids) {
-        if (!parent.has(memberId)) continue;
-        parent.set(findRoot(parent, memberId), findRoot(parent, work.olWorkId));
-      }
     }
 
     const aliasCandidates = works.filter((work, index) =>
@@ -402,26 +383,8 @@ export async function clusterSearchWindow(records: WorkMatchRecord[]): Promise<v
       await enrichCached(work);
     });
 
-    for (let i = 0; i < works.length; i += 1) {
-      for (let j = i + 1; j < works.length; j += 1) {
-        const left = unique.get(works[i].olWorkId) ?? works[i];
-        const right = unique.get(works[j].olWorkId) ?? works[j];
-        if (isSeparateWorkRecord(left.title, left.subjects, left.subtitle)) continue;
-        if (isSeparateWorkRecord(right.title, right.subjects, right.subtitle)) continue;
-        if (!canJoinWorks(left, right)) continue;
-        parent.set(findRoot(parent, right.olWorkId), findRoot(parent, left.olWorkId));
-      }
-    }
-
-    const groups = new Map<string, WorkMatchRecord[]>();
-    for (const work of works) {
-      const root = findRoot(parent, work.olWorkId);
-      const list = groups.get(root) ?? [];
-      list.push(unique.get(work.olWorkId) ?? work);
-      groups.set(root, list);
-    }
-
-    for (const members of groups.values()) {
+    const groupedWorks = works.map((work) => unique.get(work.olWorkId) ?? work);
+    for (const members of groupSearchWindowRecords(groupedWorks)) {
       try {
         await persistWindowGroup(members);
       } catch (error) {
