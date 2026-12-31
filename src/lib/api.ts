@@ -6,6 +6,7 @@ import {
   SEARCH_ARCHIVE_FETCH_LIMIT,
   SEARCH_DROPDOWN_FETCH_LIMIT,
 } from './constants';
+import { earliestEditionYear, resolveWorkPublishYear } from './publish-year';
 
 // For our communication with the Open Library (dropped Gutenberg) where we'll get all book data
 const BASE_URL = 'https://openlibrary.org';
@@ -59,6 +60,28 @@ function getHeaders() {
     'User-Agent': 'Florilegium/1.0 (steven.lennartsson@gmail.com)'
   }
 };
+
+// Search first_publish_year is the work-level year. editions.json is newest-first,
+// so the 50-edition page-count window is the wrong place to infer that year.
+async function fetchSearchFirstPublishYear(workId: string): Promise<number | null> {
+  try {
+    const params = new URLSearchParams({
+      q: `key:/works/${workId}`,
+      fields: 'key,first_publish_year',
+      limit: '1',
+    });
+    const res = await fetchWithRetry(`${BASE_URL}/search.json?${params.toString()}`, {
+      headers: getHeaders(),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const year = data.docs?.[0]?.first_publish_year;
+    return typeof year === 'number' ? year : null;
+  } catch (error) {
+    console.warn(`Could not fetch search first_publish_year for Work ${workId}:`, error);
+    return null;
+  }
+}
 
 /**
  * Executes a fetch request with a single retry for transient failures and temporary hiccups.
@@ -296,6 +319,8 @@ export const getBookById = async (id: string): Promise<Book> => {
       }
     }
 
+    const workYearPromise = fetchSearchFirstPublishYear(workId);
+
     const res = await fetchWithRetry(`${BASE_URL}/works/${workId}.json`, {
       headers: getHeaders(),
     });
@@ -396,20 +421,13 @@ export const getBookById = async (id: string): Promise<Book> => {
           }
         }
 
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const years = editions.map((ed: any) => {
-          if (!ed.publish_date) return null;
-          const match = String(ed.publish_date).match(/\b(\d{4})\b/);
-          return match ? parseInt(match[1]) : null;
-        }).filter((y: number | null): y is number => y !== null && y > 0);
-
-        if (years.length > 0) {
-          firstPublishYear = Math.min(...years);
-        }
+        firstPublishYear = earliestEditionYear(editions);
       }
     } catch (error) {
       console.warn(`Could not fetch editions for Work ${workId}:`, error);
     }
+
+    firstPublishYear = resolveWorkPublishYear(await workYearPromise, firstPublishYear);
 
     // Map everything back into our UI's expected Book type
     const finalBook = {
