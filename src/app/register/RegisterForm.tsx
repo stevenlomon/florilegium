@@ -86,9 +86,15 @@ export default function RegisterForm() {
             Check your inbox and click the link to activate your account.
           </p>
         </div>
-        <p className="text-[#5C613E] font-serif italic text-xs">
+        <p className="text-[#5C613E] font-serif italic text-xs mb-4">
           Once verified, you can log in with your username.
         </p>
+        <Link
+          href="/resend-verification"
+          className="text-[#424B2E] font-sans text-[10px] font-bold tracking-widest uppercase hover:underline underline-offset-4 decoration-[#424B2E]/30 hover:decoration-[#424B2E] transition-all"
+        >
+          Need a new link?
+        </Link>
       </div>
     );
   }

@@ -9,12 +9,14 @@ export default function LoginForm() {
 
   // We use state variables for these rather than Loading.tsx and Error.tsx since we're dealing with form submissions. I will deep dive into this after the prototype is built
   const [error, setError] = useState("");
+  const [needsVerification, setNeedsVerification] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     setError("");
+    setNeedsVerification(false);
 
     try {
       const response = await fetch("/api/login", {
@@ -34,6 +36,7 @@ export default function LoginForm() {
         // is re-built which is exactly what we want here to prevent previous account's Currently Reading list (#338)
         window.location.assign('/profile');
       } else if (data.reason === "email_not_verified") {
+        setNeedsVerification(true);
         setError("Please verify your email before logging in. Check your inbox for the verification link we sent when you registered.");
       } else {
         setError("Invalid username or password. Please try again."); // Security best practice: never give away which one is incorrect to any potential malicious user
@@ -56,6 +59,13 @@ export default function LoginForm() {
         {error && (
           <div className="bg-[#8C3A3A]/10 text-[#8C3A3A] p-4 rounded-md text-sm font-serif italic border border-[#8C3A3A]/20 animate-in fade-in duration-300">
             {error}
+            {needsVerification && (
+              <p className="mt-3 not-italic">
+                <Link href="/resend-verification" className="text-[#424B2E] font-sans text-[10px] font-bold tracking-widest uppercase hover:underline underline-offset-4 decoration-[#424B2E]/30 hover:decoration-[#424B2E] transition-all">
+                  Send a new verification email
+                </Link>
+              </p>
+            )}
           </div>
         )}
 
@@ -98,7 +108,10 @@ export default function LoginForm() {
           {isLoading ? "Consulting archives..." : "Log In"}
         </button>
 
-        <div className="mt-3 text-right">
+        <div className="mt-3 flex items-center justify-between gap-3">
+          <Link href="/resend-verification" className="text-[#5C613E] font-serif italic text-xs hover:text-[#424B2E] transition-colors">
+            Need a verification email?
+          </Link>
           <Link href="/forgot-password" className="text-[#5C613E] font-serif italic text-xs hover:text-[#424B2E] transition-colors">
             Forgot your password?
           </Link>
