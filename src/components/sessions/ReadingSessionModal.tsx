@@ -12,6 +12,7 @@ import {
   READING_SESSION_PRESETS_MINUTES,
 } from '@/lib/constants';
 import type { ReadingSessionCandidate, ReadingSessionSeed } from '@/lib/db/reading-sessions';
+import { primaryFirstLastAuthor } from '@/lib/formatAuthor';
 import {
   AudioEngine,
   SESSION_TIMER_STATES,
@@ -281,7 +282,7 @@ export default function ReadingSessionModal({
                             </p>
                             <p className="font-serif text-sm text-[#5C613E] truncate">
                               {/* Primary author only — full string lives on the Detailed View Page (#350) */}
-                              {candidate.author.split(';')[0].trim()}
+                              {primaryFirstLastAuthor(candidate.author)}
                             </p>
                             <p className="font-sans text-[10px] uppercase tracking-wider text-[#5C613E]/80 mt-1">
                               {candidate.track_title}

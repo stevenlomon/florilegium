@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter, usePathname } from 'next/navigation'; // This replaces useNavigate
 import { useBookSearch } from '@/hooks/useBookSearch';
+import { primaryAuthorName } from '@/lib/formatAuthor';
 
 interface NavbarProps {
   profileImageUrl: string | null;
@@ -141,7 +142,7 @@ export default function Navbar({ profileImageUrl }: NavbarProps) {
                           {book.title}
                         </strong>
                         <small className="text-[#5C613E] font-sans text-xs mt-1">
-                          {book.authors?.[0]?.name || 'Unknown Author'}
+                          {book.authors?.[0]?.name ? primaryAuthorName(book.authors[0].name) : 'Unknown Author'}
                           {/* UPDATED: Check for either exact or estimate */}
                           {(book.page_count_exact || book.page_count_estimate) && (
                             <span className="opacity-50">

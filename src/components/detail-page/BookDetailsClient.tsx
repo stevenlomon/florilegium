@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { type Book, type Edition } from '@/lib/types';
-import { formatAuthors } from '@/lib/formatAuthor';
+import { formatAuthors, formatFirstLastAuthors } from '@/lib/formatAuthor';
 import AddToBookshelfButton from './AddToBookshelfButton';
 import ExpandableSummary from './ExpandableSummary';
 import EditionSwitcherModal from '../shared/EditionSwitcherModal';
@@ -27,7 +27,9 @@ export default function BookDetailsClient({ book, isAlreadyInBookshelf }: BookDe
 
   // Derived Display Values: If we have an active edition, use its data. Otherwise, fall back to the Work data.
   const displayTitle = activeEdition?.title || book.display_title || book.title;
-  const displayAuthor = book.display_author || formatAuthors(book.authors || []);
+  const displayAuthor = book.display_author
+    ? formatFirstLastAuthors(book.display_author)
+    : formatFirstLastAuthors(formatAuthors(book.authors || []));
   const displayYear = book.original_year ?? book.first_publish_year;
   const displayCover = activeEdition?.cover_image_url || book.cover_image || null; // Now null instead of falling back to via.placeholder.com
   // const displayPages = activeEdition?.page_count || book.page_count; Handled on its own below

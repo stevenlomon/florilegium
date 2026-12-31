@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { type TrackBook } from '@/lib/types';
+import { primaryFirstLastAuthor } from '@/lib/formatAuthor';
 
 interface CurrentlyReadingSectionProps {
   books: TrackBook[];
@@ -57,7 +58,7 @@ export default function CurrentlyReadingSection({ books }: CurrentlyReadingSecti
                   {book.title}
                 </h3>
                 <p className="font-sans text-xs text-[#5C613E] line-clamp-1 mt-1">
-                  {book.author.split(';')[0].trim()}
+                  {primaryFirstLastAuthor(book.author)}
                 </p>
               </div>
             </Link>
