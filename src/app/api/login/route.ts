@@ -8,13 +8,31 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
 
-    const query1 = {
-      // name: 'fetch-username-match',
-      text: 'SELECT * FROM "User" WHERE username = $1',
-      values: [body.username],
+    // We now also accept email as a valid identifier to log in!!
+    const identifier = String(body.username ?? body.email ?? '').trim();
+
+    if (!identifier) {
+      return NextResponse.json({
+        success: "not ok"
+      },
+        { status: 401 }
+      );
     }
-    const resp1 = await pool.query(query1);
-    const user = resp1.rows[0];
+
+    // Important here: username stays an exact match, as before. But email is case-insensitive for UX reasons
+    const usernameRes = await pool.query(
+      'SELECT * FROM "User" WHERE username = $1',
+      [identifier]
+    );
+    let user = usernameRes.rows[0];
+
+    if (!user) {
+      const emailRes = await pool.query(
+        'SELECT * FROM "User" WHERE LOWER(email) = LOWER($1)',
+        [identifier]
+      );
+      user = emailRes.rows[0];
+    }
 
     // Return early here if there is no match
     if (!user) {
