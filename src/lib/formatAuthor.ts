@@ -158,8 +158,33 @@ export function formatStoredAuthors(authorString: string | null | undefined): st
     .join('; ');
 }
 
-// Cards and compact rows show only the first author. The full stored string
-// still lives on the Detailed View Page and in the Bookshelf Details Modal.
+// Grid cards and compact Last, First rows show only the first author.
 export function primaryAuthorName(authorString: string | null | undefined): string {
   return formatStoredAuthors(authorString).split(';')[0]?.trim() ?? '';
+}
+
+// Single-book surfaces speak the name in reading order: "Zweig, Stefan" → "Stefan Zweig".
+// The stored Last, First form is repaired first so particles stay with the surname.
+export function toFirstLastName(name: string): string {
+  const inverted = formatAuthorName(name);
+  const comma = inverted.indexOf(',');
+  if (comma === -1) return inverted;
+  const surname = inverted.slice(0, comma).trim();
+  const given = inverted.slice(comma + 1).trim();
+  if (!surname || !given) return inverted;
+  return `${given} ${surname}`;
+}
+
+export function formatFirstLastAuthors(authorString: string | null | undefined): string {
+  if (!authorString?.trim()) return '';
+  return authorString
+    .split(';')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => toFirstLastName(part))
+    .join('; ');
+}
+
+export function primaryFirstLastAuthor(authorString: string | null | undefined): string {
+  return formatFirstLastAuthors(authorString).split(';')[0]?.trim() ?? '';
 }
