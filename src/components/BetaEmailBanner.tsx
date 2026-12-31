@@ -9,7 +9,7 @@ export default function BetaEmailBanner() {
   const [status, setStatus] = useState<'checking' | 'idle' | 'loading' | 'success' | 'error' | 'hidden'>('checking');
   const [errorMessage, setErrorMessage] = useState('');
 
-  const authPages = ['/login', '/register', '/verify-email', '/forgot-password', '/reset-password'];
+  const authPages = ['/login', '/register', '/verify-email', '/forgot-password', '/reset-password', '/resend-verification'];
   const isAuthPage = authPages.includes(pathname);
 
   useEffect(() => {
@@ -59,6 +59,7 @@ export default function BetaEmailBanner() {
       <div className="mx-8 mt-6 bg-[#424B2E]/10 border border-[#424B2E]/20 rounded-md p-5">
         <p className="font-serif text-sm text-[#424B2E] italic">
           Verification email sent! Check your inbox and click the link to complete setup.
+          If it expires, you can request a new one from the login page.
         </p>
       </div>
     );

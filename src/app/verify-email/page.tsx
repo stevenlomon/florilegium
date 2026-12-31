@@ -25,7 +25,7 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
       status = 'success';
       errorMessage = '';
     } else {
-      errorMessage = 'Invalid or expired verification link. Please register again.';
+      errorMessage = 'Invalid or expired verification link. You can request a new one.';
     }
   }
 
@@ -52,10 +52,10 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
             <h1 className="text-2xl font-heading text-[#2C302E] mb-2">Verification failed</h1>
             <p className="text-[#5C613E] font-serif italic text-sm mb-8">{errorMessage}</p>
             <Link
-              href="/register"
+              href="/resend-verification"
               className="inline-block bg-[#424B2E] text-[#FCF9F2] font-sans text-sm font-medium tracking-wide px-8 py-3 rounded-md hover:bg-[#343b24] transition shadow-sm"
             >
-              Try Again
+              Send a new link
             </Link>
           </>
         )}
