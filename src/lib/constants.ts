@@ -15,3 +15,5 @@ export const MEMBER_FETCH_CONCURRENCY = 3; // How many Canonical Work member edi
 export const SEARCH_DROPDOWN_FETCH_LIMIT = 10; // Extra OL hits so the navbar can still show 5 after collapsing siblings
 export const SEARCH_ARCHIVE_FETCH_LIMIT = 100; // Wider OL window so search-page siblings can collapse before we paginate
 export const EDITIONS_FETCH_FOR_ALIAS_MATCH = 20; // Edition titles / ISBNs used only when raw work titles are not a clear match
+// We choose this, not Resend, so that a double-click or a second request cannot fire another verification email immediately.
+export const RESEND_COOLDOWN_MS = 60 * 1000;
