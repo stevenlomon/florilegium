@@ -7,6 +7,7 @@ import { type BookshelfItem, Tag } from '@/lib/types';
 import BookDetailsModal from './BookDetailsModal';
 import { COLLAPSED_TAGS_LIMIT } from '@/lib/constants';
 import { parseUTC } from '@/lib/parseUTC';
+import { formatStoredAuthors, primaryAuthorName } from '@/lib/formatAuthor';
 
 interface BookshelfClientProps {
   initialBooks: BookshelfItem[];
@@ -168,7 +169,8 @@ export default function BookshelfClient({ initialBooks, allUserTags }: Bookshelf
 
       // Top-level matches
       const matchTitle = book.title.toLowerCase().includes(term) || (book.display_title?.toLowerCase().includes(term) ?? false);
-      const matchAuthor = book.author.toLowerCase().includes(term) || (book.display_author?.toLowerCase().includes(term) ?? false);
+      const shownAuthor = formatStoredAuthors(book.display_author ?? book.author).toLowerCase();
+      const matchAuthor = book.author.toLowerCase().includes(term) || (book.display_author?.toLowerCase().includes(term) ?? false) || shownAuthor.includes(term);
       const matchReview = book.review?.toLowerCase().includes(term);
 
       // Deep dive into Recommendation Contexts
@@ -248,8 +250,8 @@ export default function BookshelfClient({ initialBooks, allUserTags }: Bookshelf
 
       case 'title-asc': return sortTitle(a.display_title ?? a.title).localeCompare(sortTitle(b.display_title ?? b.title));
       case 'title-desc': return sortTitle(b.display_title ?? b.title).localeCompare(sortTitle(a.display_title ?? a.title));
-      case 'author-asc': return (a.display_author ?? a.author).localeCompare(b.display_author ?? b.author);
-      case 'author-desc': return (b.display_author ?? b.author).localeCompare(a.display_author ?? a.author);
+      case 'author-asc': return formatStoredAuthors(a.display_author ?? a.author).localeCompare(formatStoredAuthors(b.display_author ?? b.author));
+      case 'author-desc': return formatStoredAuthors(b.display_author ?? b.author).localeCompare(formatStoredAuthors(a.display_author ?? a.author));
       case 'rating-desc': return (b.user_rating ?? 0) - (a.user_rating ?? 0);
       case 'rating-asc': {
         const aRating = a.user_rating;
@@ -565,7 +567,7 @@ export default function BookshelfClient({ initialBooks, allUserTags }: Bookshelf
                 ) : (
                   <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center bg-[#EFEBE1]/50">
                     <h3 className="font-heading text-lg text-[#2C302E] leading-tight line-clamp-3 mb-2">{book.display_title ?? book.title}</h3>
-                    <p className="font-sans text-xs text-[#5C613E] line-clamp-2">{(book.display_author ?? book.author).split(';')[0].trim()}</p>
+                    <p className="font-sans text-xs text-[#5C613E] line-clamp-2">{primaryAuthorName(book.display_author ?? book.author)}</p>
                   </div>
                 )}
 
@@ -583,7 +585,7 @@ export default function BookshelfClient({ initialBooks, allUserTags }: Bookshelf
                   {book.display_title ?? book.title}
                 </h3>
                 <p className="font-sans text-[11px] text-[#5C613E] mt-1 line-clamp-1">
-                  {(book.display_author ?? book.author).split(';')[0].trim()}
+                  {primaryAuthorName(book.display_author ?? book.author)}
                 </p>
               </div>
             </div>

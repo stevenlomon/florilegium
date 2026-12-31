@@ -6,6 +6,7 @@ import { useBookSearch } from '@/hooks/useBookSearch';
 import { useBookshelf } from '@/hooks/useBookshelf';
 import type { Book, BookshelfItem } from '@/lib/types';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
+import { primaryAuthorName } from '@/lib/formatAuthor';
 
 interface HorizonModalProps {
   isOpen: boolean;
@@ -185,7 +186,7 @@ export default function HorizonModal({ isOpen, onClose, targetSlot, onSuccess }:
                         className={`w-full text-left p-4 rounded-md transition-colors flex flex-col group ${isUnassignable ? 'opacity-50 cursor-not-allowed' : 'hover:bg-[#EFEBE1]/60'}`}
                       >
                         <span className={`font-heading font-normal text-xl leading-tight ${isUnassignable ? 'text-[#5C613E]' : 'text-[#2C302E] group-hover:text-[#424B2E]'}`}>{book.title}</span>
-                        <span className="text-[#5C613E] font-sans text-xs mt-1">{book.author.split(';')[0].trim()} {alreadyInHorizon && <span className="text-[#424B2E] font-medium ml-2">• Already in Horizon Slot {book.horizon_slot}</span>}{isRead && <span className="text-[#424B2E] font-medium ml-2">• You&apos;ve already read this!</span>}{isDropped && <span className="text-[#424B2E] font-medium ml-2">• Move to Intend to Read before assigning</span>}{Number(book.status_id) === 2 && <span className="text-[#424B2E] font-medium ml-2">• Currently Reading</span>}{Number(book.status_id) === 5 && <span className="text-[#424B2E] font-medium ml-2">• On Hold</span>}</span>
+                        <span className="text-[#5C613E] font-sans text-xs mt-1">{primaryAuthorName(book.display_author ?? book.author)} {alreadyInHorizon && <span className="text-[#424B2E] font-medium ml-2">• Already in Horizon Slot {book.horizon_slot}</span>}{isRead && <span className="text-[#424B2E] font-medium ml-2">• You&apos;ve already read this!</span>}{isDropped && <span className="text-[#424B2E] font-medium ml-2">• Move to Intend to Read before assigning</span>}{Number(book.status_id) === 2 && <span className="text-[#424B2E] font-medium ml-2">• Currently Reading</span>}{Number(book.status_id) === 5 && <span className="text-[#424B2E] font-medium ml-2">• On Hold</span>}</span>
                       </button>
                     </li>
                   );
@@ -212,7 +213,7 @@ export default function HorizonModal({ isOpen, onClose, targetSlot, onSuccess }:
                           className="w-full text-left p-4 rounded-md transition-colors hover:bg-[#EFEBE1]/60 flex flex-col group"
                         >
                           <span className="text-[#2C302E] font-heading font-normal text-xl leading-tight group-hover:text-[#424B2E]">{book.title}</span>
-                          <span className="text-[#5C613E] font-sans text-xs mt-1">{book.authors?.[0]?.name || 'Unknown Author'} <span className="opacity-50">• Open Library</span></span>
+                          <span className="text-[#5C613E] font-sans text-xs mt-1">{book.authors?.[0]?.name ? primaryAuthorName(book.authors[0].name) : 'Unknown Author'} <span className="opacity-50">• Open Library</span></span>
                         </button>
                       </li>
                     ))}

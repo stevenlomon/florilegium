@@ -14,6 +14,7 @@ import JourneyTimeline from './JourneyTimeline';
 import EditionSwitcherModal from '../shared/EditionSwitcherModal';
 import TagSection from './TagSection';
 import { SWIPE_THRESHOLD_PX } from '@/lib/constants';
+import { formatFirstLastAuthors } from '@/lib/formatAuthor';
 
 interface BookDetailsModalProps {
   isOpen: boolean;
@@ -70,7 +71,7 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags, o
   if (!isOpen || !book) return null;
 
   const displayTitle = book.display_title ?? book.title;
-  const displayAuthor = book.display_author ?? book.author;
+  const displayAuthor = formatFirstLastAuthors(book.display_author ?? book.author);
   const displayYear = book.original_year ?? book.first_publish_year;
 
   // I'm saving the swipe mechanics deep dive for another day. 

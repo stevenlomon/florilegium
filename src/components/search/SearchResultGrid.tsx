@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { primaryAuthorName } from '@/lib/formatAuthor';
 
 interface SearchResultsGridProps {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -40,7 +41,9 @@ export default function SearchResultsGrid({ searchResults }: SearchResultsGridPr
         {searchResults.map((work: any, index: number) => {
           // Same Defensive Data Parsing. The need for this Client just proves it even strong: Open Library data is unfortunately extremely messy haha
           const title = work.title;
-          const author = work.author_name ? work.author_name[0] : 'Unknown Author';
+          const author = work.author_name?.[0]
+            ? primaryAuthorName(work.author_name[0])
+            : 'Unknown Author';
           const rawYear = work.first_publish_year;
           const firstPublishYear = typeof rawYear === 'number'
             ? (rawYear < 0 ? `${Math.abs(rawYear)} BCE` : rawYear)
