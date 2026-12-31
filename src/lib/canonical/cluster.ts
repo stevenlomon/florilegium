@@ -12,6 +12,7 @@ import {
   searchTitleCandidates,
 } from '@/lib/canonical/ol';
 import { preferredLatinLabel, isSeparateWorkRecord } from '@/lib/canonical/normalize';
+import { formatAuthorName } from '@/lib/formatAuthor';
 import { groupSearchWindowRecords } from '@/lib/canonical/search-window';
 import { findClassicSeedByOlWorkId } from '@/lib/canonical/seed-classics';
 import {
@@ -27,6 +28,11 @@ import {
 import type { CanonicalWork } from '@/lib/types';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function canonicalDisplayAuthor(name: string | null | undefined): string | null {
+  if (!name) return null;
+  return formatAuthorName(name);
+}
 
 let clusterLock: Promise<void> = Promise.resolve();
 
@@ -69,7 +75,7 @@ async function ensureSeedCluster(olWorkId: string): Promise<CanonicalWork | null
       });
       await updateCanonicalLabels(existing.id, {
         display_title: seed.display_title,
-        display_author: seed.display_author,
+        display_author: canonicalDisplayAuthor(seed.display_author),
         original_year: seed.original_year,
       });
       return (await getCanonicalWork(existing.id)) ?? existing;
@@ -78,7 +84,7 @@ async function ensureSeedCluster(olWorkId: string): Promise<CanonicalWork | null
 
   const created = await createCanonicalWork({
     display_title: seed.display_title,
-    display_author: seed.display_author,
+    display_author: canonicalDisplayAuthor(seed.display_author),
     original_year: seed.original_year,
     anchor_ol_work_id: seed.anchor_ol_work_id,
   });
@@ -97,7 +103,7 @@ async function ensureSeedCluster(olWorkId: string): Promise<CanonicalWork | null
 async function createSingleton(work: WorkMatchRecord): Promise<CanonicalWork> {
   const created = await createCanonicalWork({
     display_title: preferredLatinLabel([work.title]) ?? work.title,
-    display_author: preferredLatinLabel(work.authors),
+    display_author: canonicalDisplayAuthor(preferredLatinLabel(work.authors)),
     anchor_ol_work_id: work.olWorkId,
   });
   const member = await attachMember({
@@ -272,7 +278,7 @@ async function ensureCanonicalForOlWorkIdUnlocked(olWorkId: string): Promise<Can
   const anchor = pickAnchor(joinable);
   const created = await createCanonicalWork({
     display_title: preferredLatinLabel(joinable.map((member) => member.title)) ?? anchor.title,
-    display_author: preferredLatinLabel(anchor.authors) ?? preferredLatinLabel(work.authors),
+    display_author: canonicalDisplayAuthor(preferredLatinLabel(anchor.authors) ?? preferredLatinLabel(work.authors)),
     anchor_ol_work_id: anchor.olWorkId,
   });
 
@@ -348,7 +354,7 @@ async function persistWindowGroup(members: WorkMatchRecord[]): Promise<void> {
   const anchor = pickAnchor(members);
   const created = await createCanonicalWork({
     display_title: preferredLatinLabel(members.map((member) => member.title)) ?? anchor.title,
-    display_author: preferredLatinLabel(anchor.authors),
+    display_author: canonicalDisplayAuthor(preferredLatinLabel(anchor.authors)),
     anchor_ol_work_id: anchor.olWorkId,
   });
   const updated = await attachJoinableToCanonical(created, members);
