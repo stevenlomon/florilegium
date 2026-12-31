@@ -14,6 +14,14 @@ export async function createVerificationToken(
     ? new Date(Date.now() + 24 * 60 * 60 * 1000)
     : new Date(Date.now() + 60 * 60 * 1000);
 
+  // A newly issued link should be the only unused one of this type.
+  await pool.query(
+    `UPDATE "Verification_Token"
+     SET used_at = NOW()
+     WHERE user_id = $1 AND type = $2 AND used_at IS NULL`,
+    [userId, type]
+  );
+
   await pool.query(
     `INSERT INTO "Verification_Token" (id, user_id, token, type, expires_at)
      VALUES ($1, $2, $3, $4, $5)`,
@@ -21,6 +29,22 @@ export async function createVerificationToken(
   );
 
   return token;
+}
+
+export async function latestTokenAgeMs(
+  userId: string,
+  type: 'email_verify' | 'password_reset'
+): Promise<number | null> {
+  const res = await pool.query(
+    `SELECT created_at FROM "Verification_Token"
+     WHERE user_id = $1 AND type = $2
+     ORDER BY created_at DESC
+     LIMIT 1`,
+    [userId, type]
+  );
+
+  if (res.rowCount === 0) return null;
+  return Date.now() - new Date(res.rows[0].created_at).getTime();
 }
 
 export async function validateToken(
