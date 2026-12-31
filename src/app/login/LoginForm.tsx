@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 
 export default function LoginForm() {
-  const [username, setUsername] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
 
   // We use state variables for these rather than Loading.tsx and Error.tsx since we're dealing with form submissions. I will deep dive into this after the prototype is built
@@ -24,7 +24,7 @@ export default function LoginForm() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ username: identifier.trim(), password }),
       });
 
       const data = await response.json();
@@ -39,7 +39,7 @@ export default function LoginForm() {
         setNeedsVerification(true);
         setError("Please verify your email before logging in. Check your inbox for the verification link we sent when you registered.");
       } else {
-        setError("Invalid username or password. Please try again."); // Security best practice: never give away which one is incorrect to any potential malicious user
+        setError("Invalid username, email, or password. Please try again."); // Security best practice: never give away which one is incorrect to any potential malicious user
       }
     } catch (error) {
       console.error("Unexpected login fetch error:", error);
@@ -69,16 +69,17 @@ export default function LoginForm() {
           </div>
         )}
 
-        {/* Username Input */}
+        {/* Username or email Input */}
         <div className="flex flex-col gap-1">
           <label className="font-sans text-[10px] font-bold uppercase tracking-[0.2em] text-[#5C613E] ml-1" htmlFor="username">
-            Username
+            Username or email
           </label>
           <input
             id="username"
             type="text"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
+            autoComplete="username"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
             required
             className="w-full bg-white/50 border border-[#E5E0D8] rounded-md px-4 py-2.5 font-serif text-sm text-[#2C302E] focus:outline-none focus:border-[#424B2E] focus:ring-1 focus:ring-[#424B2E] transition-all shadow-sm"
           />

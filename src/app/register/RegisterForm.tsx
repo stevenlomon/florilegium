@@ -87,7 +87,7 @@ export default function RegisterForm() {
           </p>
         </div>
         <p className="text-[#5C613E] font-serif italic text-xs mb-4">
-          Once verified, you can log in with your username.
+          Once verified, you can log in with your username or email.
         </p>
         <Link
           href="/resend-verification"
