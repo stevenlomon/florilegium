@@ -5,6 +5,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { createVerificationToken } from '@/lib/tokens';
 import { sendVerificationEmail } from '@/lib/email';
 import { READING_SESSION_PRESETS_MINUTES } from '@/lib/constants';
+import { isBookshelfVisibility } from '@/lib/publicProfile';
 
 // Small validator helper and TypeScript type guard to ensure valid session length
 function isSessionPreset(
@@ -112,7 +113,8 @@ export async function POST(req: Request) {
 };
 
 // PATCH route for updating username and first_name (Display Name),
-// or default_session_minutes alone for Reading Preferences.
+// default_session_minutes alone for Reading Preferences,
+// or bookshelf_visibility alone for Privacy.
 export async function PATCH(req: Request) {
   try {
     const user = await getCurrentUser();
@@ -122,7 +124,36 @@ export async function PATCH(req: Request) {
     }
 
     const body = await req.json();
-    const { username, first_name, default_session_minutes } = body;
+    const { username, first_name, default_session_minutes, bookshelf_visibility } = body;
+
+    if (
+      bookshelf_visibility !== undefined &&
+      username === undefined &&
+      first_name === undefined &&
+      default_session_minutes === undefined
+    ) {
+      if (!isBookshelfVisibility(bookshelf_visibility)) {
+        return NextResponse.json(
+          { error: "bookshelf_visibility must be private or public." },
+          { status: 400 }
+        );
+      }
+
+      const visibilityRes = await pool.query(
+        `
+          UPDATE "User"
+          SET bookshelf_visibility = $1
+          WHERE id = $2
+          RETURNING id, bookshelf_visibility
+        `,
+        [bookshelf_visibility, user.id]
+      );
+
+      return NextResponse.json({
+        success: "ok",
+        data: visibilityRes.rows[0],
+      });
+    }
 
     if (
       default_session_minutes !== undefined &&
