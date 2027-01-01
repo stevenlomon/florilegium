@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import BookshelfClient from '@/components/bookshelf/BookshelfClient';
+import { getCurrentUser } from '@/lib/auth';
 import { getPublicBookshelfByUsername } from '@/lib/db/bookshelf';
 import { getUserTagsForUser } from '@/lib/db/tags';
 
@@ -11,7 +12,11 @@ export default async function PublicBookshelfPage({
   params: Promise<{ username: string }>;
 }) {
   const { username } = await params;
-  const shelf = await getPublicBookshelfByUsername(decodeURIComponent(username));
+  const viewer = await getCurrentUser();
+  const shelf = await getPublicBookshelfByUsername(
+    decodeURIComponent(username),
+    viewer?.id ?? null
+  );
 
   if (!shelf) {
     notFound();
