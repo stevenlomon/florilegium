@@ -27,6 +27,7 @@ import type { Book } from '@/lib/types';
 import { parseGoodreadsCsv, type ParsedGoodreadsRow } from './parseGoodreadsCsv';
 import { getBookById } from '@/lib/api';
 import { resolveGoodreadsMatch } from './resolveGoodreadsBook';
+import { GOODREADS_IMPORT_BOOK_LIMIT } from '@/lib/constants';
 
 export type GoodreadsImportIssue = {
   title: string;
@@ -267,6 +268,9 @@ export async function importGoodreadsLibrary(
   signal?: AbortSignal,
 ): Promise<GoodreadsImportSummary> {
   const rows = parseGoodreadsCsv(csvText);
+  if (rows.length > GOODREADS_IMPORT_BOOK_LIMIT) {
+    throw new Error(`This v1 import accepts up to ${GOODREADS_IMPORT_BOOK_LIMIT} books. This file has ${rows.length}. Larger libraries will be supported later.`);
+  }
   const summary: GoodreadsImportSummary = {
     imported: 0,
     fallbackImported: 0,

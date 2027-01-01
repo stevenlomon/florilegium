@@ -1,13 +1,12 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
+import { GOODREADS_IMPORT_BOOK_LIMIT } from '@/lib/constants';
 import { importGoodreadsLibrary } from '@/lib/goodreads/importGoodreadsLibrary';
 import { parseGoodreadsCsv } from '@/lib/goodreads/parseGoodreadsCsv';
 
 // For v1, we allow the job to take a maximum of 5 minutes. Which equates to a Goodreads Library of around 
 // 200 books. My library of 189 books is the perfect test sample it seems haha. For v2, we'll build on this
 // working foundation.
-// A warning/error message modal when a user tries to import a library of 200+ books will be in one of the 
-// following commits
 export const maxDuration = 300;
 
 export async function POST(req: Request) {
@@ -25,7 +24,15 @@ export async function POST(req: Request) {
     }
 
     const csvText = await file.text();
-    parseGoodreadsCsv(csvText);
+    const rows = parseGoodreadsCsv(csvText);
+    if (rows.length > GOODREADS_IMPORT_BOOK_LIMIT) {
+      return NextResponse.json({
+        error: `This v1 import accepts up to ${GOODREADS_IMPORT_BOOK_LIMIT} books. This file has ${rows.length}. Larger libraries will be supported later.`,
+        code: 'IMPORT_LIMIT',
+        bookCount: rows.length,
+        limit: GOODREADS_IMPORT_BOOK_LIMIT,
+      }, { status: 400 });
+    }
 
     // "`ReadableStream` is an open pipe. `TextEncoder` is the translator in front of that pipe". I wanna do 
     // a deep dive on these on my free time
