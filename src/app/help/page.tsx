@@ -96,6 +96,19 @@ export default function HelpPage() {
           </ul>
         </section>
 
+        {/* FRIENDS */}
+        <section>
+          <h2 className="font-sans text-xs font-bold tracking-widest uppercase text-[#5C613E] mb-4">
+            Friends
+          </h2>
+          <p className="mb-4">
+            Friendships begin from a shared profile link at <i>/u/username</i>. One person sends a request, the other accepts, and both then appear on the Friends page. Incoming requests live there too, with a quiet count in the sidebar that updates when you move through the garden.
+          </p>
+          <p>
+            There is no username search, no follower count, and no activity feed. A bookshelf can stay private, open only to accepted mutual friends, or become public.
+          </p>
+        </section>
+
         {/* READING JOURNEYS & RAW THOUGHTS */}
         <section>
           <h2 className="font-sans text-xs font-bold tracking-widest uppercase text-[#5C613E] mb-4">

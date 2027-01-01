@@ -31,10 +31,10 @@ describe('isBookshelfPubliclyViewable', () => {
 });
 
 describe('isBookshelfVisibility', () => {
-  test('accepts only the V1 private and public states', () => {
+  test('accepts private, friends, and public states', () => {
     expect(isBookshelfVisibility('private')).toBe(true);
+    expect(isBookshelfVisibility('friends')).toBe(true);
     expect(isBookshelfVisibility('public')).toBe(true);
-    expect(isBookshelfVisibility('friends')).toBe(false);
   });
 });
 

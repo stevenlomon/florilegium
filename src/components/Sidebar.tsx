@@ -6,7 +6,13 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useReadingSession } from '@/components/sessions/ReadingSessionProvider';
 
-export default function Sidebar({ isSignedIn }: { isSignedIn: boolean }) {
+export default function Sidebar({
+  isSignedIn,
+  pendingFriendRequests = 0,
+}: {
+  isSignedIn: boolean;
+  pendingFriendRequests?: number;
+}) {
   const { openSession } = useReadingSession();
   // New state to make the sidebar "slide-able"
   const [isOpen, setIsOpen] = useState(false);
@@ -70,6 +76,19 @@ export default function Sidebar({ isSignedIn }: { isSignedIn: boolean }) {
       icon: (
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+        </svg>
+      )
+    },
+    // Our first new Sidebar nav item in quite a while 🥳
+    {
+      name: 'Friends',
+      href: '/friends',
+      icon: (
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 19v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1" />
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9.5 11a3 3 0 100-6 3 3 0 000 6z" />
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 19v-1a3.5 3.5 0 00-2.5-3.35" />
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16.5 5.2a3 3 0 010 5.6" />
         </svg>
       )
     },
@@ -157,6 +176,11 @@ export default function Sidebar({ isSignedIn }: { isSignedIn: boolean }) {
               <span className="font-sans text-sm font-medium tracking-wide">
                 {item.name}
               </span>
+              {item.name === 'Friends' && pendingFriendRequests > 0 && (
+                <span className="ml-auto font-sans text-[10px] font-semibold tracking-wide text-[#5C613E] bg-[#EFEBE1] border border-[#E5E0D8] rounded-full min-w-5 h-5 px-1.5 inline-flex items-center justify-center">
+                  {pendingFriendRequests}
+                </span>
+              )}
             </Link>
           );
         })}

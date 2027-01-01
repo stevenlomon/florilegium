@@ -1,11 +1,22 @@
 import type { BookshelfVisibility, PublicProfile } from '@/lib/types';
 
-export const BOOKSHELF_VISIBILITY_VALUES = ['private', 'public'] as const;
+export const BOOKSHELF_VISIBILITY_VALUES = ['private', 'friends', 'public'] as const;
+
+export const BOOKSHELF_PRIVATE_VISITOR_NOTE =
+  'Only you can see your bookshelf.';
 
 export const BOOKSHELF_PUBLIC_VISITOR_NOTE =
   'Visitors will see your shelves, ratings, reviews, tags, and reading journey (read-only).';
 
+export const BOOKSHELF_FRIENDS_VISITOR_NOTE =
+  'Friends will see your shelves, ratings, reviews, tags, and reading journey (read-only).';
+
 export const BOOKSHELF_SHARE_SUBCOPY = 'A quiet link to your public bookshelf.';
+
+export const BOOKSHELF_FRIENDS_SHARE_SUBCOPY = 'A quiet link for friends.';
+
+export const BOOKSHELF_FRIENDS_ONLY_NOTE =
+  'Friends-only exposes the shelf only to accepted mutual friends.';
 
 export const PUBLIC_PROFILE_COLUMNS = [
   'id',
@@ -31,7 +42,7 @@ export function publicBookshelfPath(username: string) {
 }
 
 export function isBookshelfVisibility(value: unknown): value is BookshelfVisibility {
-  return value === 'private' || value === 'public';
+  return value === 'private' || value === 'friends' || value === 'public';
 }
 
 export function isBookshelfPubliclyViewable(visibility: unknown) {
@@ -39,7 +50,21 @@ export function isBookshelfPubliclyViewable(visibility: unknown) {
 }
 
 export function normalizeBookshelfVisibility(visibility: unknown): BookshelfVisibility {
-  return visibility === 'public' ? 'public' : 'private';
+  if (visibility === 'public' || visibility === 'friends') return visibility;
+  return 'private';
+}
+
+export function canViewBookshelf(params: {
+  visibility: unknown;
+  ownerId: string;
+  viewerId?: string | null;
+  areFriends?: boolean;
+}) {
+  const { visibility, ownerId, viewerId, areFriends = false } = params;
+  if (viewerId && viewerId === ownerId) return true;
+  if (visibility === 'public') return true;
+  if (visibility === 'friends' && viewerId && areFriends) return true;
+  return false;
 }
 
 // This is the "privacy gate". Postgres can hand back a whole user row, including email and session 

@@ -7,6 +7,7 @@ import BetaEmailBanner from '@/components/BetaEmailBanner';
 import { getCurrentUser } from '@/lib/auth';
 import { ReadingSessionProvider } from '@/components/sessions/ReadingSessionProvider';
 import { getReadingSessionSeed } from '@/lib/db/reading-sessions';
+import { countIncomingFriendRequests } from '@/lib/db/friends';
 
 // Load the fonts exactly as specified in your UI Kit (Screenshot_2026-07-06_16-49-39.png)
 const ebGaramond = EB_Garamond({
@@ -40,6 +41,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const user = await getCurrentUser();
   const sessionSeed = user ? await getReadingSessionSeed(user.id) : null;
 
+  // Quiet pending-request count. Deliberatly *not* using Supabase real-time. Instead: server-rendered on layout and navigation loads.
+  // With Florilegium, I *refuse* to manifacture urgency. The heart and soul of Florilegium is "unhurried"
+  const pendingFriendRequests = user ? await countIncomingFriendRequests(user.id) : 0;
+
   return (
     // Putthing suppressHydrationWarning both in the html *and* in the body, just like in the PokémonCollection Next.js re-build
     <html lang="en" suppressHydrationWarning className={`${ebGaramond.variable} ${sourceSerif.variable} ${inter.variable} h-full antialiased`}>
@@ -48,7 +53,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         {/* `key` remounts the Provider when auth user changes so a prior account's client state cannot linger */}
         <ReadingSessionProvider key={user?.id ?? 'anon'} seed={sessionSeed}>
           {/* Our Left Sidebar will go here */}
-          <Sidebar isSignedIn={!!user} />
+          <Sidebar isSignedIn={!!user} pendingFriendRequests={pendingFriendRequests} />
 
           {/* Main Content Wrapper */}
           <div className="flex flex-1 flex-col">

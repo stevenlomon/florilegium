@@ -1,5 +1,6 @@
 import { pool } from '@/lib/db';
-import { PUBLIC_PROFILE_COLUMNS, isBookshelfPubliclyViewable, toPublicProfile } from '@/lib/publicProfile';
+import { PUBLIC_PROFILE_COLUMNS, canViewBookshelf, toPublicProfile } from '@/lib/publicProfile';
+import { areAcceptedFriends } from '@/lib/db/friends';
 import type { PublicProfile, TrackBook } from '@/lib/types';
 
 export async function getPublicProfileByUsername(username: string): Promise<PublicProfile | null> {
@@ -19,7 +20,7 @@ export async function getPublicProfileByUsername(username: string): Promise<Publ
   return toPublicProfile(res.rows[0]);
 }
 
-export async function getPublicBookshelfVisibilityByUserId(userId: string) {
+export async function getBookshelfVisibilityByUserId(userId: string) {
   const res = await pool.query({
     text: `
       SELECT bookshelf_visibility
@@ -30,7 +31,18 @@ export async function getPublicBookshelfVisibilityByUserId(userId: string) {
     values: [userId],
   });
 
-  return isBookshelfPubliclyViewable(res.rows[0]?.bookshelf_visibility);
+  return res.rows[0]?.bookshelf_visibility ?? 'private';
+}
+
+export async function canViewerSeeBookshelf(ownerId: string, viewerId?: string | null) {
+  const visibility = await getBookshelfVisibilityByUserId(ownerId);
+  const areFriends = viewerId ? await areAcceptedFriends(viewerId, ownerId) : false;
+  return canViewBookshelf({
+    visibility,
+    ownerId,
+    viewerId,
+    areFriends,
+  });
 }
 
 export async function getCurrentlyReadingForUser(userId: string): Promise<TrackBook[]> {

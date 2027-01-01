@@ -34,6 +34,7 @@ export default function PrivacyPage() {
           <ul className="list-disc pl-5 space-y-2 text-[#5C613E]">
             <li><strong className="font-semibold text-[#2C302E]">Your Username, Email & Password:</strong> Your email is used for account verification, password recovery, and signing in. Your password is irreversibly hashed and salted before it ever touches our database. We cannot see it.</li>
             <li><strong className="font-semibold text-[#2C302E]">Your Library:</strong> The books you add, the statuses you set, the reviews you write, and the reading journeys you log are stored securely on our servers so you can access them across your devices.</li>
+            <li><strong className="font-semibold text-[#2C302E]">Friendships:</strong> Mutual friend requests and friendships are stored so the Friends page and Friends-only bookshelves can work. Friend lists are visible only to the signed-in owner.</li>
           </ul>
         </section>
 
