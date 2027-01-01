@@ -31,6 +31,39 @@ type ImportGoodreadsSectionProps = {
   variant?: 'settings' | 'empty-shelf';
 };
 
+function ImportLimitModal({
+  count,
+  onClose,
+}: {
+  count: number;
+  onClose: () => void;
+}) {
+  useEscapeKey(onClose);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#2C302E]/40 backdrop-blur-sm p-4">
+      <div className="w-full max-w-lg bg-[#FCF9F2] rounded-lg shadow-2xl border border-[#E5E0D8] p-6 md:p-8">
+        <h2 className="font-heading text-2xl text-[#2C302E] mb-3">Import exceeds v1 limit</h2>
+        <p className="font-serif text-sm text-[#5C613E] italic leading-relaxed">
+          Our current importer takes up to 200 books at a time (this file has {count}). Support for larger libraries is on the way.
+        </p>
+        <p className="mt-3 font-serif text-sm text-[#5C613E] italic leading-relaxed">
+          Tip: you can split the csv and import in batches.
+        </p>
+        <div className="mt-6 flex justify-center">
+          <button
+            type="button"
+            onClick={onClose}
+            className="cursor-pointer rounded border border-[#424B2E]/40 bg-[#424B2E]/10 px-5 py-2.5 font-sans text-sm font-semibold text-[#424B2E] transition-colors hover:border-[#424B2E] hover:bg-[#424B2E]/15"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ImportResultModal({
   summary,
   onClose,
@@ -124,6 +157,7 @@ export default function ImportGoodreadsSection({ variant = 'settings' }: ImportG
   const [isImporting, setIsImporting] = useState(false);
   const [progress, setProgress] = useState({ current: 0, total: 0 });
   const [error, setError] = useState('');
+  const [limitCount, setLimitCount] = useState<number | null>(null);
   const [summary, setSummary] = useState<ImportSummary | null>(null);
 
   const progressLabel = progress.total > 0
@@ -155,6 +189,7 @@ export default function ImportGoodreadsSection({ variant = 'settings' }: ImportG
     setIsImporting(true);
     setProgress({ current: 0, total: 0 });
     setError('');
+    setLimitCount(null);
     setSummary(null);
 
     try {
@@ -168,7 +203,11 @@ export default function ImportGoodreadsSection({ variant = 'settings' }: ImportG
       });
 
       if (!response.ok) {
-        const data = await response.json();
+        const data = await response.json() as { error?: string; code?: string; bookCount?: number };
+        if (data.code === 'IMPORT_LIMIT') {
+          setLimitCount(data.bookCount ?? 0);
+          return;
+        }
         throw new Error(data.error || 'The Goodreads import failed.');
       }
 
@@ -256,11 +295,16 @@ export default function ImportGoodreadsSection({ variant = 'settings' }: ImportG
     <ImportResultModal summary={summary} onClose={handleCloseSummary} />
   );
 
+  const limitModal = limitCount !== null && (
+    <ImportLimitModal count={limitCount} onClose={() => setLimitCount(null)} />
+  );
+
   if (variant === 'empty-shelf') {
     return (
       <div className="mt-6 flex flex-col items-center gap-4">
         {fileInput}
         {resultModal}
+        {limitModal}
         <p className="text-[#5C613E] font-serif italic text-lg max-w-lg leading-relaxed">
           Your shelves are waiting. Bring over a Goodreads CSV export, or search the archives to lay the first stone.
         </p>
@@ -300,6 +344,7 @@ export default function ImportGoodreadsSection({ variant = 'settings' }: ImportG
     <div className="p-6 md:p-8 border-b border-[#E5E0D8]">
       {fileInput}
       {resultModal}
+      {limitModal}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="max-w-md">
           <p className="font-sans text-sm font-semibold text-[#2C302E]">Import Goodreads Library</p>
