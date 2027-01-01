@@ -134,7 +134,7 @@ export async function PATCH(req: Request) {
     ) {
       if (!isBookshelfVisibility(bookshelf_visibility)) {
         return NextResponse.json(
-          { error: "bookshelf_visibility must be private or public." },
+          { error: "bookshelf_visibility must be private, friends, or public." },
           { status: 400 }
         );
       }
