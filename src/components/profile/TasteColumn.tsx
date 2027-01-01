@@ -12,6 +12,7 @@ interface TasteColumnProps {
   labelPlaceholder: string;
   subtitlePlaceholder: string;
   initialItems: ProfileFavorite[];
+  readOnly?: boolean;
 }
 
 interface Row {
@@ -28,6 +29,7 @@ export default function TasteColumn({
   labelPlaceholder,
   subtitlePlaceholder,
   initialItems,
+  readOnly = false,
 }: TasteColumnProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [rows, setRows] = useState<Row[]>(() =>
@@ -96,7 +98,7 @@ export default function TasteColumn({
         <h3 className="font-sans text-[10px] font-bold uppercase tracking-[0.2em] text-[#5C613E] leading-relaxed">
           {title}
         </h3>
-        {!isEditing && (
+        {!readOnly && !isEditing && (
           <button
             onClick={startEditing}
             className="shrink-0 font-sans text-[10px] uppercase tracking-widest text-[#5C613E]/60 hover:text-[#424B2E] transition-colors"

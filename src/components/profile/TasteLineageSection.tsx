@@ -3,6 +3,7 @@ import TasteColumn from './TasteColumn';
 
 interface TasteLineageSectionProps {
   favorites: ProfileFavorite[];
+  readOnly?: boolean;
 }
 
 const COLUMNS: {
@@ -35,7 +36,7 @@ const COLUMNS: {
   },
 ];
 
-export default function TasteLineageSection({ favorites }: TasteLineageSectionProps) {
+export default function TasteLineageSection({ favorites, readOnly = false }: TasteLineageSectionProps) {
   return (
     <section className="mb-14">
       <div className="mb-6">
@@ -62,6 +63,7 @@ export default function TasteLineageSection({ favorites }: TasteLineageSectionPr
               labelPlaceholder={labelPlaceholder}
               subtitlePlaceholder={subtitlePlaceholder}
               initialItems={items}
+              readOnly={readOnly}
             />
           );
         })}
