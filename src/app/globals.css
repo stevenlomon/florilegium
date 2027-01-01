@@ -20,3 +20,33 @@
   background-size: 200% 100%;
   animation: shimmer 1.5s ease-in-out infinite;
 }
+
+@keyframes folio-leaf-breath {
+  0%, 100% {
+    transform: scale(0.92) rotate(-2deg);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.04) rotate(2deg);
+    opacity: 1;
+  }
+}
+
+.folio-leaf {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: folio-leaf-breath 2.8s ease-in-out infinite;
+}
+
+.folio-leaf-right {
+  animation-delay: 1.4s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .folio-leaf,
+  .folio-leaf-right {
+    animation: none;
+    opacity: 0.72;
+    transform: none;
+  }
+}
