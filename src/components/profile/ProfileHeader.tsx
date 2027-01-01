@@ -3,15 +3,18 @@
 import { useState, useRef } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { type User } from '@/lib/types';
+import { type PublicProfile, type User } from '@/lib/types';
 import { ALLOWED_MIME_TYPES, MAX_FILE_SIZE } from '@/lib/supabase-storage';
+import ProfileShareModal from '@/components/profile/ProfileShareModal';
 
 interface ProfileHeaderProps {
-  user: User;
+  user: User | PublicProfile;
   memberSince: string;
+  readOnly?: boolean;
+  showShare?: boolean;
 }
 
-export default function ProfileHeader({ user, memberSince }: ProfileHeaderProps) {
+export default function ProfileHeader({ user, memberSince, readOnly = false, showShare = false }: ProfileHeaderProps) {
   const displayName = user.first_name || user.username;
   const initial = (displayName || '?').charAt(0).toUpperCase();
   const avatarUrl = user.profile_image_url || '';
@@ -23,6 +26,7 @@ export default function ProfileHeader({ user, memberSince }: ProfileHeaderProps)
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [isRemovingAvatar, setIsRemovingAvatar] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
+  const [isShareOpen, setIsShareOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
@@ -138,18 +142,41 @@ export default function ProfileHeader({ user, memberSince }: ProfileHeaderProps)
               <span className="font-heading text-6xl text-[#5C613E]">{initial}</span>
             </div>
           )}
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={isUploadingAvatar || isRemovingAvatar}
-            aria-label="Change profile picture"
-            className={`absolute inset-0 flex items-center justify-center transition-colors cursor-pointer disabled:cursor-wait ${isUploadingAvatar ? 'bg-[#2C302E]/50' : 'bg-[#2C302E]/0 group-hover/circle:bg-[#2C302E]/50'}`}
-          >
-            {isUploadingAvatar ? (
-              <span className="font-sans text-[10px] uppercase tracking-widest text-[#FCF9F2]">Uploading&hellip;</span>
-            ) : (
+          {!readOnly && (
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isUploadingAvatar || isRemovingAvatar}
+              aria-label="Change profile picture"
+              className={`absolute inset-0 flex items-center justify-center transition-colors cursor-pointer disabled:cursor-wait ${isUploadingAvatar ? 'bg-[#2C302E]/50' : 'bg-[#2C302E]/0 group-hover/circle:bg-[#2C302E]/50'}`}
+            >
+              {isUploadingAvatar ? (
+                <span className="font-sans text-[10px] uppercase tracking-widest text-[#FCF9F2]">Uploading&hellip;</span>
+              ) : (
+                <svg
+                  className="w-8 h-8 text-[#FCF9F2] opacity-0 group-hover/circle:opacity-100 transition-opacity"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+              )}
+            </button>
+          )}
+        </div>
+        {!readOnly && (
+          <>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isUploadingAvatar || isRemovingAvatar}
+              aria-label="Change profile picture"
+              className="hidden [@media(hover:none)]:flex absolute bottom-1 right-1 h-9 w-9 items-center justify-center rounded-full bg-[#424B2E] text-[#FCF9F2] shadow-md disabled:opacity-50"
+            >
               <svg
-                className="w-8 h-8 text-[#FCF9F2] opacity-0 group-hover/circle:opacity-100 transition-opacity"
+                className="w-4 h-4"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -157,36 +184,19 @@ export default function ProfileHeader({ user, memberSince }: ProfileHeaderProps)
               >
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
               </svg>
-            )}
-          </button>
-        </div>
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={isUploadingAvatar || isRemovingAvatar}
-          aria-label="Change profile picture"
-          className="hidden [@media(hover:none)]:flex absolute bottom-1 right-1 h-9 w-9 items-center justify-center rounded-full bg-[#424B2E] text-[#FCF9F2] shadow-md disabled:opacity-50"
-        >
-          <svg
-            className="w-4 h-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-          </svg>
-        </button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          onChange={handleAvatarUpload}
-          className="hidden"
-        />
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handleAvatarUpload}
+              className="hidden"
+            />
+          </>
+        )}
       </div>
 
-      {avatarUrl.startsWith('http') && (
+      {!readOnly && avatarUrl.startsWith('http') && (
         <button
           type="button"
           onClick={handleAvatarRemove}
@@ -194,6 +204,27 @@ export default function ProfileHeader({ user, memberSince }: ProfileHeaderProps)
           className={`mt-3 font-sans text-[10px] uppercase tracking-widest text-[#5C613E]/50 hover:text-[#8C3A3A] transition-opacity disabled:opacity-40 ${isRemovingAvatar ? 'opacity-100' : 'opacity-0 group-hover/wrapper:opacity-100 [@media(hover:none)]:opacity-100'}`}
         >
           {isRemovingAvatar ? 'Removing…' : 'Remove photo'}
+        </button>
+      )}
+    </div>
+  );
+
+  const nameBlock = (
+    <div className="relative mt-6 inline-flex items-center justify-center">
+      <h1 className="text-4xl font-heading font-normal text-[#2C302E]">
+        {displayName}
+      </h1>
+      {showShare && (
+        <button
+          type="button"
+          onClick={() => setIsShareOpen(true)}
+          aria-label="Share profile"
+          className="absolute left-full ml-3 inline-flex h-8 w-8 items-center justify-center text-[#5C613E] transition-colors hover:text-[#7A845F]"
+        >
+          <svg className="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.35} d="M10 13a5 5 0 007.54.54l1.92-1.92a5 5 0 00-7.07-7.07L11 5.93" />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.35} d="M14 11a5 5 0 00-7.54-.54L4.54 12.38a5 5 0 007.07 7.07L13 18.07" />
+          </svg>
         </button>
       )}
     </div>
@@ -208,9 +239,7 @@ export default function ProfileHeader({ user, memberSince }: ProfileHeaderProps)
           <p className="mt-2 font-sans text-xs text-[#8C3A3A]">{avatarError}</p>
         )}
 
-        <h1 className="mt-6 text-4xl font-heading font-normal text-[#2C302E]">
-          {displayName}
-        </h1>
+        {nameBlock}
 
         <p className="mt-2 font-sans text-[11px] uppercase tracking-[0.2em] text-[#5C613E]/70">
           Member since {memberSince}
@@ -257,6 +286,10 @@ export default function ProfileHeader({ user, memberSince }: ProfileHeaderProps)
             </button>
           </div>
         </div>
+
+        {isShareOpen && (
+          <ProfileShareModal username={user.username} onClose={() => setIsShareOpen(false)} />
+        )}
       </header>
     );
   }
@@ -269,9 +302,7 @@ export default function ProfileHeader({ user, memberSince }: ProfileHeaderProps)
         <p className="mt-2 font-sans text-xs text-[#8C3A3A]">{avatarError}</p>
       )}
 
-      <h1 className="mt-6 text-4xl font-heading font-normal text-[#2C302E]">
-        {displayName}
-      </h1>
+      {nameBlock}
 
       <p className="mt-2 font-sans text-[11px] uppercase tracking-[0.2em] text-[#5C613E]/70">
         Member since {memberSince}
@@ -295,12 +326,18 @@ export default function ProfileHeader({ user, memberSince }: ProfileHeaderProps)
         </blockquote>
       )}
 
-      <button
-        onClick={() => setIsEditing(true)}
-        className="mt-6 text-xs font-sans uppercase tracking-widest text-[#5C613E]/70 hover:text-[#424B2E] border border-[#E5E0D8] hover:border-[#5C613E] rounded-full px-5 py-2 transition-colors"
-      >
-        Edit introduction
-      </button>
+      {!readOnly && (
+        <button
+          onClick={() => setIsEditing(true)}
+          className="mt-6 text-xs font-sans uppercase tracking-widest text-[#5C613E]/70 hover:text-[#424B2E] border border-[#E5E0D8] hover:border-[#5C613E] rounded-full px-5 py-2 transition-colors"
+        >
+          Edit introduction
+        </button>
+      )}
+
+      {isShareOpen && (
+        <ProfileShareModal username={user.username} onClose={() => setIsShareOpen(false)} />
+      )}
     </header>
   );
 };

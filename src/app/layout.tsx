@@ -48,13 +48,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         {/* `key` remounts the Provider when auth user changes so a prior account's client state cannot linger */}
         <ReadingSessionProvider key={user?.id ?? 'anon'} seed={sessionSeed}>
           {/* Our Left Sidebar will go here */}
-          <Sidebar />
+          <Sidebar isSignedIn={!!user} />
 
           {/* Main Content Wrapper */}
           <div className="flex flex-1 flex-col">
 
             {/* Top Navbar for Search and Profile */}
-            <Navbar profileImageUrl={user?.profile_image_url ?? null} />
+            <Navbar profileImageUrl={user?.profile_image_url ?? null} isSignedIn={!!user} />
 
             <BetaEmailBanner />
 

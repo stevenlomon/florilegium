@@ -1,6 +1,7 @@
 import { getBookById } from '@/lib/api';
 import { ensureCanonicalForIdentifier } from '@/lib/canonical/cluster';
 import { checkBookInBookshelf, backfillPageCounts, getStoredPageCounts, getStoredBookEditorial } from '@/lib/db/bookshelf';
+import { getCurrentUser } from '@/lib/auth';
 import { notFound } from 'next/navigation';
 import BackButton from '@/components/detail-page/BackButton';
 import BookDetailsClient from '@/components/detail-page/BookDetailsClient';
@@ -38,6 +39,7 @@ export default async function DetailedViewPage({ params }: { params: Promise<{ i
   // With the book fetched server side, we can now run this server side check to see if it's in the user's bookshelf or not
   // using our new Data Access Layer function! Which will be passed as a new prop to the client component
   const isAlreadyInBookshelf = await checkBookInBookshelf(id);
+  const user = await getCurrentUser();
 
   // Intentionally not awaited! It's fire-and-forget so it doesn't slow down page rendering.
   if (isAlreadyInBookshelf) {
@@ -90,7 +92,8 @@ export default async function DetailedViewPage({ params }: { params: Promise<{ i
       {/* But now instead of a massive render return statement with HTML and CSS, it's all outsourced to the BookDetailsClient Client Component!*/}
       <BookDetailsClient 
         book={book} 
-        isAlreadyInBookshelf={isAlreadyInBookshelf} 
+        isAlreadyInBookshelf={isAlreadyInBookshelf}
+        isSignedIn={!!user}
       />
     </main>
   )

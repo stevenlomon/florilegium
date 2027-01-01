@@ -9,11 +9,12 @@ import HorizonModal from './HorizonModal';
 
 interface HorizonSectionProps {
   initialBooks: BookshelfItem[];
+  readOnly?: boolean;
 }
 
 // The only user interactive section (for now) on the Profile page. Now receives initial data from its server component parent
 // Here we'll implement the modal that pops up when adding a Horizon book which will require useState
-export default function HorizonSection({ initialBooks }: HorizonSectionProps) {
+export default function HorizonSection({ initialBooks, readOnly = false }: HorizonSectionProps) {
   const horizonBooks = initialBooks; // Simply grabs initialBooks now from the server. And doesn't need to be a state variable! Same reason as trackBooks in ReadingTracksSection
   const [activeSlot, setActiveSlot] = useState<number | null>(null); // Instead of `const [isModalOpen, setIsModalOpen] = useState(false);`, we track the specific slot clicked (1-5). If it's null, the modal is closed
 
@@ -90,6 +91,11 @@ export default function HorizonSection({ initialBooks }: HorizonSectionProps) {
       {/* Grid layout for the 5 slots. 
           On mobile: 2 columns. On tablet: 3 columns. On large screens: 5 columns.
         */}
+      {readOnly && horizonBooks.length === 0 ? (
+        <p className="font-serif italic text-[#5C613E]/70">
+          Nothing on the horizon right now.
+        </p>
+      ) : (
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6 xl:max-w-7xl">
 
         {[1, 2, 3, 4, 5].map((slot) => {
@@ -107,33 +113,34 @@ export default function HorizonSection({ initialBooks }: HorizonSectionProps) {
                 className={`group relative block aspect-2/3 rounded-md overflow-hidden border border-[#E5E0D8] hover:border-[#5C613E] hover:shadow-md transition-all shadow-sm w-full bg-[#FCF9F2] ${lastSlotCenter}`}
               >
 
-                {/* The Two-Tap Unassign Button */}
-                <button
-                  type="button"
-                  disabled={unassigningSlot === slot}
-                  onClick={(e) => handleUnassign(e, assignedBook.bookshelf_item_id, slot)}
-                  onMouseLeave={() => setConfirmingSlot(null)}
-                  onBlur={() => setConfirmingSlot(null)}
-                  className={`absolute top-2 right-2 z-20 flex h-7 items-center justify-center rounded-full backdrop-blur-sm transition-all duration-300 shadow-sm
-                    ${unassigningSlot === slot
-                      ? "w-7 opacity-100 scale-90 bg-[#8C3A3A]/80 cursor-wait text-[#FCF9F2]"
-                      : confirmingSlot === slot
-                        ? "w-auto px-3 opacity-100 bg-[#8C3A3A] hover:bg-[#6b2b2b] text-[#FCF9F2]"
-                        : "w-7 md:opacity-0 bg-[#2C302E]/60 text-[#FCF9F2] hover:bg-[#8C3A3A] md:group-hover:opacity-100"
-                    }
-                  `}
-                  title="Remove from Horizon"
-                >
-                  {unassigningSlot === slot ? (
-                    <span className="h-3.5 w-3.5 animate-pulse rounded-full bg-[#FCF9F2]" />
-                  ) : confirmingSlot === slot ? (
-                    <span className="text-[10px] font-sans font-bold tracking-widest uppercase">Remove?</span>
-                  ) : (
-                    <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  )}
-                </button>
+                {!readOnly && (
+                  <button
+                    type="button"
+                    disabled={unassigningSlot === slot}
+                    onClick={(e) => handleUnassign(e, assignedBook.bookshelf_item_id, slot)}
+                    onMouseLeave={() => setConfirmingSlot(null)}
+                    onBlur={() => setConfirmingSlot(null)}
+                    className={`absolute top-2 right-2 z-20 flex h-7 items-center justify-center rounded-full backdrop-blur-sm transition-all duration-300 shadow-sm
+                      ${unassigningSlot === slot
+                        ? "w-7 opacity-100 scale-90 bg-[#8C3A3A]/80 cursor-wait text-[#FCF9F2]"
+                        : confirmingSlot === slot
+                          ? "w-auto px-3 opacity-100 bg-[#8C3A3A] hover:bg-[#6b2b2b] text-[#FCF9F2]"
+                          : "w-7 md:opacity-0 bg-[#2C302E]/60 text-[#FCF9F2] hover:bg-[#8C3A3A] md:group-hover:opacity-100"
+                      }
+                    `}
+                    title="Remove from Horizon"
+                  >
+                    {unassigningSlot === slot ? (
+                      <span className="h-3.5 w-3.5 animate-pulse rounded-full bg-[#FCF9F2]" />
+                    ) : confirmingSlot === slot ? (
+                      <span className="text-[10px] font-sans font-bold tracking-widest uppercase">Remove?</span>
+                    ) : (
+                      <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    )}
+                  </button>
+                )}
 
                 {/* Cover Image (Unchanged) */}
                 {(assignedBook.custom_cover_url || assignedBook.cover_image_url) ? (
@@ -165,6 +172,10 @@ export default function HorizonSection({ initialBooks }: HorizonSectionProps) {
             );
           }
 
+          if (readOnly) {
+            return null;
+          }
+
           // SCENARIO B: THE SLOT IS EMPTY (The original UI)
           return (
             <button // Changed from <div> to <button> for semantic HTML and accessibility
@@ -190,14 +201,16 @@ export default function HorizonSection({ initialBooks }: HorizonSectionProps) {
         })}
 
       </div>
+      )}
 
-      { /* The new Horizon Modal! */}
-      <HorizonModal
-        isOpen={activeSlot !== null} // Only open if activeSlot is a number between 1-5
-        onClose={() => setActiveSlot(null)}
-        targetSlot={activeSlot}
-        onSuccess={refreshHorizon}
-      />
+      {!readOnly && (
+        <HorizonModal
+          isOpen={activeSlot !== null} // Only open if activeSlot is a number between 1-5
+          onClose={() => setActiveSlot(null)}
+          targetSlot={activeSlot}
+          onSuccess={refreshHorizon}
+        />
+      )}
     </section>
   )
 };

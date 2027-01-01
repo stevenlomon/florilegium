@@ -135,6 +135,16 @@ export interface User {
   default_session_minutes: number; // Never null. User preference first hand, fallback to default 10
 }
 
+export interface PublicProfile {
+  id: string;
+  username: string;
+  first_name: string | null;
+  bio: string | null;
+  profile_image_url: string | null;
+  favorite_quote: string | null;
+  joined_at: string;
+}
+
 export type ProfileFavoriteCategory = 'reading_experience' | 'author' | 'content_creator';
 
 export interface ProfileFavorite {

@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useReadingSession } from '@/components/sessions/ReadingSessionProvider';
 
-export default function Sidebar() {
+export default function Sidebar({ isSignedIn }: { isSignedIn: boolean }) {
   const { openSession } = useReadingSession();
   // New state to make the sidebar "slide-able"
   const [isOpen, setIsOpen] = useState(false);
@@ -139,7 +139,7 @@ export default function Sidebar() {
 
       {/* 2. MIDDLE SECTION: Navigation Links */}
       <nav className="flex-1 flex flex-col w-full mt-4">
-        {navItems.map((item) => {
+        {isSignedIn && navItems.map((item) => {
           const isActive = pathname === item.href;
 
           return (
@@ -164,6 +164,7 @@ export default function Sidebar() {
 
       {/* 3. BOTTOM SECTION: Actions & Footer */}
       <div className="px-6 pb-6 mt-auto">
+        {isSignedIn && (
         <div className="w-full mb-6">
           <button
             type="button"
@@ -173,6 +174,7 @@ export default function Sidebar() {
             <span>▶</span> Start Reading Session
           </button>
         </div>
+        )}
 
         {/* Help & Privacy Links */}
         <div className="flex justify-center gap-8 mb-6">

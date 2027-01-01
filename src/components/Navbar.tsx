@@ -9,9 +9,10 @@ import { primaryAuthorName } from '@/lib/formatAuthor';
 
 interface NavbarProps {
   profileImageUrl: string | null;
+  isSignedIn: boolean;
 }
 
-export default function Navbar({ profileImageUrl }: NavbarProps) {
+export default function Navbar({ profileImageUrl, isSignedIn }: NavbarProps) {
   // With the hook now, the only local state the Navbar needs to manage itself is whether its own dropdown is visible
   const [isOpen, setIsOpen] = useState(false);
 
@@ -89,9 +90,9 @@ export default function Navbar({ profileImageUrl }: NavbarProps) {
 
         {/* PROFILE BUTTON */}
         <Link
-          href='/profile'
+          href={isSignedIn ? '/profile' : '/login'}
           className="group h-9 w-9 md:h-11 md:w-11 rounded-full overflow-hidden bg-[#EFEBE1] border border-[#E5E0D8] text-[#5C613E] flex items-center justify-center transition-all duration-300 hover:bg-[#424B2E] hover:text-[#FCF9F2] hover:border-[#424B2E] shadow-sm"
-          title="Profile"
+          title={isSignedIn ? 'Profile' : 'Sign in'}
         >
           {profileImageUrl?.startsWith('http') ? (
             <Image

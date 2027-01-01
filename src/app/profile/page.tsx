@@ -45,7 +45,7 @@ export default async function ProfilePage() {
       {/* Conditionally render the onboarding overlay */}
       {needsOnboarding && <WelcomeModal />}
 
-      <ProfileHeader user={user} memberSince={memberSince} />
+      <ProfileHeader user={user} memberSince={memberSince} showShare />
 
       <CurrentlyReadingSection books={currentlyReading} />
 
