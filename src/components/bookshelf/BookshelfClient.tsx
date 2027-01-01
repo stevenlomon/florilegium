@@ -13,6 +13,7 @@ import ImportGoodreadsSection from '@/components/settings/ImportGoodreadsSection
 interface BookshelfClientProps {
   initialBooks: BookshelfItem[];
   allUserTags: Tag[];
+  readOnly?: boolean;
 }
 
 const BOOKS_PER_BATCH = 40;
@@ -107,7 +108,7 @@ const getFinishingRatio = (book: BookshelfItem): number => {
   return getCurrentPage(book) / total;
 };
 
-export default function BookshelfClient({ initialBooks, allUserTags }: BookshelfClientProps) {
+export default function BookshelfClient({ initialBooks, allUserTags, readOnly = false }: BookshelfClientProps) {
   const [activeTab, setActiveTab] = useState('all'); // Defaults to 'all', is set to '1', '2', '3', or '4' by the Filtering button onClick
   const [selectedBookId, setSelectedBookId] = useState<string | null>(null); // Updated to just store the Id and not the entire object. See why below
 
@@ -606,7 +607,13 @@ export default function BookshelfClient({ initialBooks, allUserTags }: Bookshelf
                 No books match all selected tags.
               </p>
             ) : books.length === 0 ? (
-              <ImportGoodreadsSection variant="empty-shelf" />
+              readOnly ? (
+                <p className="text-[#5C613E] font-serif italic text-lg">
+                  No books resting on this shelf yet.
+                </p>
+              ) : (
+                <ImportGoodreadsSection variant="empty-shelf" />
+              )
             ) : (
               <p className="text-[#5C613E] font-serif italic text-lg">
                 No books found in this section.
@@ -638,7 +645,7 @@ export default function BookshelfClient({ initialBooks, allUserTags }: Bookshelf
                 <h3 className="font-sans text-[10px] font-bold uppercase tracking-[0.2em] text-[#5C613E] mb-3">Tags</h3>
                 <div className="flex flex-wrap gap-2">
                   {(tagsExpanded ? allUserTags : allUserTags.slice(0, COLLAPSED_TAGS_LIMIT)).map(tag => (
-                    editingTagId === tag.id ? (
+                    !readOnly && editingTagId === tag.id ? (
                       <div key={tag.id} className="flex items-center gap-1">
                         <input
                           type="text"
@@ -694,18 +701,20 @@ export default function BookshelfClient({ initialBooks, allUserTags }: Bookshelf
                         >
                           {tag.name}
                         </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setEditingTagId(tag.id);
-                            setEditingTagName(tag.name);
-                            setConfirmDeleteTagId(null);
-                          }}
-                          className="absolute -right-1 -top-1 opacity-0 group-hover/tag:opacity-100 bg-white border border-[#E5E0D8] rounded-full p-0.5 shadow-sm transition-opacity"
-                          title="Edit tag"
-                        >
-                          <svg className="w-2.5 h-2.5 text-[#5C613E]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
-                        </button>
+                        {!readOnly && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setEditingTagId(tag.id);
+                              setEditingTagName(tag.name);
+                              setConfirmDeleteTagId(null);
+                            }}
+                            className="absolute -right-1 -top-1 opacity-0 group-hover/tag:opacity-100 bg-white border border-[#E5E0D8] rounded-full p-0.5 shadow-sm transition-opacity"
+                            title="Edit tag"
+                          >
+                            <svg className="w-2.5 h-2.5 text-[#5C613E]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                          </button>
+                        )}
                       </div>
                     )
                   ))}
@@ -743,6 +752,7 @@ export default function BookshelfClient({ initialBooks, allUserTags }: Bookshelf
         onNext={goToNextBook}
         hasPrev={hasPrev}
         hasNext={hasNext}
+        readOnly={readOnly}
       />
     </div>
   )
