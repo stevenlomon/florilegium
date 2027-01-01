@@ -18,7 +18,7 @@ export default async function FriendsPage() {
       <header className="mb-12 border-b border-[#E5E0D8] pb-6">
         <h1 className="text-4xl font-heading text-[#2C302E] mb-2">Friends</h1>
         <p className="text-[#5C613E] font-serif italic text-lg">
-          Fellow readers you've welcomed into your circle.
+          Fellow readers you&apos;ve welcomed into your circle.
         </p>
       </header>
 
