@@ -124,7 +124,26 @@ export interface Tag {
   // created_at exists in the database for internal reference but is not used in the UI for now
 }
 
-export type BookshelfVisibility = 'private' | 'public';
+export type BookshelfVisibility = 'private' | 'friends' | 'public';
+
+export type FriendshipStatus = 'pending' | 'accepted' | 'rejected';
+
+export type ProfileFriendshipState = 'none' | 'outgoing' | 'incoming' | 'friends';
+
+// The other user on a friendship row in `/friends`
+export interface FriendshipPerson {
+  id: string;
+  username: string;
+  first_name: string | null;
+  profile_image_url: string | null;
+}
+
+// One `/friends` row: the friendship id, the other person, and when the row was created
+export interface FriendshipListItem {
+  friendship_id: string;
+  person: FriendshipPerson;
+  created_at: string;
+}
 
 export interface User {
   id: string;
@@ -135,7 +154,7 @@ export interface User {
   favorite_quote: string | null; // Attribution not demanded. Those curious enough will look up where it's from 🌿
   joined_at: string;
   default_session_minutes: number; // Never null. User preference first hand, fallback to default 10
-  bookshelf_visibility: BookshelfVisibility; // Private until the owner opens the gate. 'friends' can land later.
+  bookshelf_visibility: BookshelfVisibility; // Private until the owner opens the gate.
 }
 
 export interface PublicProfile {
