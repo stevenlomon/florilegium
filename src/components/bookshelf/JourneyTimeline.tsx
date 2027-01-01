@@ -11,9 +11,10 @@ interface JourneyTimelineProps {
   bookshelfItemId: string;
   journeys: ReadingJourney[];
   statusId: number; // New prop in order to generate the new "JOURNEY ON HOLD" and "JOURNEY ENDED" statuses
+  readOnly?: boolean;
 }
 
-export default function JourneyTimeline({ bookshelfItemId, journeys = [], statusId }: JourneyTimelineProps) {
+export default function JourneyTimeline({ bookshelfItemId, journeys = [], statusId, readOnly = false }: JourneyTimelineProps) {
   // New state variables for the interactivity
   const [isAdding, setIsAdding] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -243,7 +244,7 @@ export default function JourneyTimeline({ bookshelfItemId, journeys = [], status
                 )}
 
                 {/* Card */}
-                {isEditing ? (
+                {!readOnly && isEditing ? (
                   <div className="flex-1 bg-white border border-[#E5E0D8] rounded-md p-4 shadow-sm animate-in fade-in duration-200">
                     {totalForThisId === 1 && (!journey.note_type || journey.note_type === 'general' || journey.note_type === 'finished') && ( // No note_type -> Retroactive past Reading Journey. 'general' -> Raw thoughts from CelebrationModal. 'finished' -> Completed Read. All are self-contained journeys where we show Started and Finished date!
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
@@ -353,7 +354,7 @@ export default function JourneyTimeline({ bookshelfItemId, journeys = [], status
 
                       <div className="flex items-center gap-3">
                         {/* Active Read is a placeholder for an open journey with no visible note. For these cards, we hide the Edit button to prevent invalid states */}
-                        {journeyStatusLabel !== 'Active Read' && (
+                        {!readOnly && journeyStatusLabel !== 'Active Read' && (
                           <button
                             onClick={() => startEditing(journey, editKey)}
                             className="text-xs font-sans text-[#5C613E]/50 hover:text-[#424B2E] md:opacity-0 md:group-hover:opacity-100 transition-opacity"
@@ -405,7 +406,7 @@ export default function JourneyTimeline({ bookshelfItemId, journeys = [], status
       )}
 
       {/* ADD RETROACTIVE JOURNEY FORM */}
-      {isAdding ? (
+      {readOnly ? null : isAdding ? (
         <div className="w-full p-6 border-2 border-[#E5E0D8] rounded-md bg-white shadow-sm flex flex-col gap-4 animate-in fade-in duration-200">
           <h4 className="font-sans text-xs font-bold uppercase tracking-widest text-[#424B2E]">
             Log a Past Reading Journey

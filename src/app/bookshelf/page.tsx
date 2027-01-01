@@ -1,6 +1,10 @@
+import { redirect } from 'next/navigation';
 import BookshelfClient from '@/components/bookshelf/BookshelfClient';
+import BookshelfOwnerHeader from '@/components/bookshelf/BookshelfOwnerHeader';
+import { getCurrentUser } from '@/lib/auth';
 import { getDetailedBookshelf } from '@/lib/db/bookshelf';
 import { getUserTags } from '@/lib/db/tags';
+import { normalizeBookshelfVisibility } from '@/lib/publicProfile';
 
 export const dynamic = 'force-dynamic'; // Signals to Next.js that this page is server-rendered per request!
 
@@ -31,17 +35,20 @@ export default async function BookshelfPage() {
   // We fetch intialBooks on the server and then hands it to the BookshelfClient client component! Where it becomes alive data, ready for the 
   // user to interact with. This same "server seeding the client state" pattern will be implemented for the Reading Routes UI too! While the 
   // Horizon will be purely server side!
+  const user = await getCurrentUser();
+  if (!user) {
+    redirect('/login');
+  }
+
   const initialBooks = await getDetailedBookshelf();
   const allUserTags = await getUserTags();
 
   return (
     <div className="min-h-screen max-w-7xl mx-auto px-8 py-12">
-      <header className="mb-12 border-b border-[#E5E0D8] pb-6">
-        <h1 className="text-4xl font-heading text-[#2C302E] mb-2">Your Bookshelf</h1>
-        <p className="text-[#5C613E] font-serif italic text-lg">
-          Your personal library and reading history.
-        </p>
-      </header>
+      <BookshelfOwnerHeader
+        username={user.username}
+        visibility={normalizeBookshelfVisibility(user.bookshelf_visibility)}
+      />
 
       {/* Pass the server-fetched data straight into our interactive client component */}
       <BookshelfClient initialBooks={initialBooks} allUserTags={allUserTags} />

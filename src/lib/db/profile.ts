@@ -1,5 +1,5 @@
 import { pool } from '@/lib/db';
-import { PUBLIC_PROFILE_COLUMNS, toPublicProfile } from '@/lib/publicProfile';
+import { PUBLIC_PROFILE_COLUMNS, isBookshelfPubliclyViewable, toPublicProfile } from '@/lib/publicProfile';
 import type { PublicProfile, TrackBook } from '@/lib/types';
 
 export async function getPublicProfileByUsername(username: string): Promise<PublicProfile | null> {
@@ -17,6 +17,20 @@ export async function getPublicProfileByUsername(username: string): Promise<Publ
   });
 
   return toPublicProfile(res.rows[0]);
+}
+
+export async function getPublicBookshelfVisibilityByUserId(userId: string) {
+  const res = await pool.query({
+    text: `
+      SELECT bookshelf_visibility
+      FROM "User"
+      WHERE id = $1
+      LIMIT 1
+    `,
+    values: [userId],
+  });
+
+  return isBookshelfPubliclyViewable(res.rows[0]?.bookshelf_visibility);
 }
 
 export async function getCurrentlyReadingForUser(userId: string): Promise<TrackBook[]> {

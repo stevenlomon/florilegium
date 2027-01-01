@@ -7,9 +7,10 @@ import { type Recommendation } from '@/lib/types';
 interface RecommendationContextSectionProps {
   bookshelfItemId: string;
   existingRecs?: Recommendation[];
+  readOnly?: boolean;
 }
 
-export default function RecommendationContextSection({ bookshelfItemId, existingRecs = [] }: RecommendationContextSectionProps) {
+export default function RecommendationContextSection({ bookshelfItemId, existingRecs = [], readOnly = false }: RecommendationContextSectionProps) {
   const [recs, setRecs] = useState<Recommendation[]>(existingRecs);
 
   // Form State for adding a new entry
@@ -180,7 +181,7 @@ export default function RecommendationContextSection({ bookshelfItemId, existing
 
       {/* The Stack of Saved Recommendations */}
       {recs.map((rec) => (
-        editingId === rec.id ? (
+        !readOnly && editingId === rec.id ? (
           // EDIT MODE FORM
           <div key={rec.id} className="w-full p-4 border-2 border-[#E5E0D8] rounded-md bg-white shadow-sm flex flex-col gap-4 animate-in fade-in duration-200">
             <input
@@ -288,18 +289,24 @@ export default function RecommendationContextSection({ bookshelfItemId, existing
             </div>
 
             {/* Hover Edit button which I LOVE! */}
-            <button
-              onClick={() => startEditing(rec)}
-              className="absolute top-4 right-4 text-xs font-sans text-[#5C613E]/50 hover:text-[#424B2E] md:opacity-0 md:group-hover:opacity-100 transition-opacity"
-            >
-              Edit
-            </button>
+            {!readOnly && (
+              <button
+                onClick={() => startEditing(rec)}
+                className="absolute top-4 right-4 text-xs font-sans text-[#5C613E]/50 hover:text-[#424B2E] md:opacity-0 md:group-hover:opacity-100 transition-opacity"
+              >
+                Edit
+              </button>
+            )}
           </div>
         )
       ))}
 
       {/* The Form / Add Button */}
-      {isAdding ? (
+      {readOnly ? (
+        recs.length === 0 ? (
+          <p className="font-serif italic text-sm text-[#5C613E]/70">No recommendation context yet.</p>
+        ) : null
+      ) : isAdding ? (
         <div className="w-full p-4 border-2 border-[#E5E0D8] rounded-md bg-white shadow-sm flex flex-col gap-4 animate-in fade-in duration-200">
           <input
             type="text"

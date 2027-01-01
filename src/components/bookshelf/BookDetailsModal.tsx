@@ -25,9 +25,19 @@ interface BookDetailsModalProps {
   onNext: () => void;
   hasPrev: boolean;
   hasNext: boolean;
+  readOnly?: boolean;
 }
 
-export default function BookDetailsModal({ isOpen, onClose, book, allUserTags, onPrev, onNext, hasPrev, hasNext }: BookDetailsModalProps) {
+// Read-only shelves need a label for every status, including Intend to Read, Read, and Dropped.
+const STATUS_LABELS: Record<number, string> = {
+  1: 'Intend to Read',
+  2: 'Currently Reading',
+  3: 'Read',
+  4: 'Dropped',
+  5: 'On Hold',
+};
+
+export default function BookDetailsModal({ isOpen, onClose, book, allUserTags, onPrev, onNext, hasPrev, hasNext, readOnly = false }: BookDetailsModalProps) {
   // Edition Switching state
   const [isEditionModalOpen, setIsEditionModalOpen] = useState(false);
   const [isUpdatingEdition, setIsUpdatingEdition] = useState(false);
@@ -302,27 +312,25 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags, o
               </div>
 
               {/* SWITCH EDITION BUTTON FOR THE BOOKSHELF UI */}
-              <div className="mb-4">
-                <button
-                  type="button"
-                  onClick={() => setIsEditionModalOpen(true)}
-                  disabled={isUpdatingEdition}
-                  className="text-[#424B2E] font-medium underline underline-offset-4 decoration-[#424B2E]/30 hover:decoration-[#424B2E] hover:text-[#2C302E] transition-colors text-xs tracking-wide uppercase disabled:opacity-50"
-                >
-                  {isUpdatingEdition ? "Switching..." : "Switch Edition"}
-                </button>
-              </div>
+              {!readOnly && (
+                <div className="mb-4">
+                  <button
+                    type="button"
+                    onClick={() => setIsEditionModalOpen(true)}
+                    disabled={isUpdatingEdition}
+                    className="text-[#424B2E] font-medium underline underline-offset-4 decoration-[#424B2E]/30 hover:decoration-[#424B2E] hover:text-[#2C302E] transition-colors text-xs tracking-wide uppercase disabled:opacity-50"
+                  >
+                    {isUpdatingEdition ? "Switching..." : "Switch Edition"}
+                  </button>
+                </div>
+              )}
 
               <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-4">
                 {/* READ STATUS (Now conditional! Only show it if Read Status is "Intend", "Read", or "Dropped". Not "Currently Reading") */}
                 <div className="md:pl-4 md:border-l border-[#E5E0D8] flex items-center">
-                  {Number(book.status_id) === 2 ? (
+                  {readOnly || Number(book.status_id) === 2 || Number(book.status_id) === 5 ? (
                     <span className="font-sans text-[10px] font-bold uppercase tracking-widest text-[#424B2E] bg-[#EFEBE1]/50 px-3 py-1.5 rounded border border-[#E5E0D8]">
-                      Currently Reading
-                    </span>
-                  ) : Number(book.status_id) === 5 ? (
-                    <span className="font-sans text-[10px] font-bold uppercase tracking-widest text-[#424B2E] bg-[#EFEBE1]/50 px-3 py-1.5 rounded border border-[#E5E0D8]">
-                      On Hold
+                      {STATUS_LABELS[Number(book.status_id)] ?? 'Intend to Read'}
                     </span>
                   ) : (
                     <StatusDropdown currentStatusId={book.status_id} onStatusChange={handleStatusUpdate} />
@@ -331,7 +339,7 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags, o
 
                 {/* USER RATINGS COMPONENT */}
                 <div className="md:pl-4 md:border-l border-[#E5E0D8]">
-                  <StarRating initialRating={book.user_rating} onRate={handleRatingUpdate} />
+                  <StarRating initialRating={book.user_rating} onRate={handleRatingUpdate} readOnly={readOnly} />
                 </div>
               </div>
             </div>
@@ -341,10 +349,10 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags, o
           <div className="flex-1 overflow-y-auto p-5 md:p-8 flex flex-col gap-10">
 
             {/* RECOMMENDATION CONTEXT */}
-            <RecommendationContextSection bookshelfItemId={book.bookshelf_item_id} existingRecs={book.recommendation_context} />
+            <RecommendationContextSection bookshelfItemId={book.bookshelf_item_id} existingRecs={book.recommendation_context} readOnly={readOnly} />
 
             {/* USER REVIEW */}
-            <ReviewSection bookshelfItemId={book.bookshelf_item_id} initialReview={book.review} />
+            <ReviewSection bookshelfItemId={book.bookshelf_item_id} initialReview={book.review} readOnly={readOnly} />
 
             {/* JOURNEYS TIMELINE */}
             <section>
@@ -353,6 +361,7 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags, o
                 bookshelfItemId={book.bookshelf_item_id} 
                 journeys={book.journeys} 
                 statusId={book.status_id} // New prop in order to generate the new "JOURNEY ON HOLD" and "JOURNEY ENDED" statuses
+                readOnly={readOnly}
               />
             </section>
 
@@ -361,9 +370,11 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags, o
               bookshelfItemId={book.bookshelf_item_id}
               existingTags={book.tags}
               allUserTags={allUserTags}
+              readOnly={readOnly}
             />
 
             {/* The Deletion Zone at the very bottom */}
+            {!readOnly && (
             <div className="mt-2 pt-8 border-t border-[#E5E0D8] flex flex-col items-end">
               <div className="flex flex-col items-end">
                 <button
@@ -401,6 +412,7 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags, o
                 )}
               </div>
             </div>
+            )}
 
           </div>
         </div>
@@ -408,15 +420,17 @@ export default function BookDetailsModal({ isOpen, onClose, book, allUserTags, o
       </div>
 
       {/* EDITION SWITCHER MODAL FOR BOOKSHELF */}
-      <EditionSwitcherModal
-        isOpen={isEditionModalOpen}
-        onClose={() => setIsEditionModalOpen(false)}
-        workId={book.external_id as string} // Automatically handles Work IDs or Edition IDs via Option B!
-        currentEditionId={book.external_id}
-        onSelectEdition={handleEditionSelect}
-        bookshelfItemId={book.bookshelf_item_id}
-        onCoverUploaded={() => router.refresh()}
-      />
+      {!readOnly && (
+        <EditionSwitcherModal
+          isOpen={isEditionModalOpen}
+          onClose={() => setIsEditionModalOpen(false)}
+          workId={book.external_id as string} // Automatically handles Work IDs or Edition IDs via Option B!
+          currentEditionId={book.external_id}
+          onSelectEdition={handleEditionSelect}
+          bookshelfItemId={book.bookshelf_item_id}
+          onCoverUploaded={() => router.refresh()}
+        />
+      )}
     </>
   )
 };

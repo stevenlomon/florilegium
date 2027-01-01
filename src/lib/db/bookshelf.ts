@@ -1,14 +1,10 @@
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import { pool } from '@/lib/db';
+import { isBookshelfPubliclyViewable } from '@/lib/publicProfile';
 import { type BookshelfItem } from '../types';
 
-export async function getDetailedBookshelf(): Promise<BookshelfItem[]> {
-  const user = await getCurrentUser();
-  if (!user) {
-    redirect('/login');
-  }
-
+const DETAILED_BOOKSHELF_SQL = 
   // In order for the initial fetch to also include recommendation rows, the query has grown. Oh boy has it grown haha. This is the most 
   // intimidating SQL query I've seen in my 3 years of programming. I have never seen COALESCE before. And I have taken "Advanced SQL" 
   // courses on LinkedIn learning haha! 
@@ -17,44 +13,43 @@ export async function getDetailedBookshelf(): Promise<BookshelfItem[]> {
   // am making it a conscious point to not rack up a mountain of technical debt. I want to be a developer and engineer of integrity.
   // Til Monday, there will only be polishing of the features that are already implemented and UX polishes. Maintaining! To get familiar with
   // the codebase that has *already* grown a bit faster than I can wrap my mind around.
-  const query = {
-    // name: 'get-user-bookshelf-all',
-    // It is Monday morning and I have had Gemini act infinitely patient senior developer and... this query is not as scary anymore! In fact!
-    // COALESCE is by far the *least* scary part and the easiest to understand! Let's take this in the order it unfolded and clicked with me,
-    // starting with the question I first asked: why can't we just JOIN the three tables Book, Bookshelf_Item, and Recommendation_Context_Row?
-    // Because. There would be several rows per bookshelf item to accomodate for the Recommendation_Context_Row columns:
-    // bookshelf_item_id, title,   author, recommended_by, link, notes
-    // 101,               My book, me :),  Bob,            NULL  "Scuffed book, but a fun time"
-    // 101,               My book, me :),  Dave,           NULL  "What?"
-    // We'd rather not want this. Compounded over every single item in our bookshelf, it would be a lot of bloat. 
-    // So the core engine of this query is `json_agg` working with `json_build_object` and `GROUP BY bi.id, b.id`. These ensure that we get a
-    // single column recommendation_context instead for every book, all in one row! Where the recommendation context is in neat JSON
-    // bookshelf_item_id, title,   author, recommendation_context
-    // 101,               My book, me :),  [{"recommended_by": "Bob", ...}, {"recommended_by": "Dave", ...}]
-    // We need `GROUP BY bi.id, b.id` since we're matching by both the id of the Bookshelf_Item table and the id of the Book table
-    // The output of this core engine is wrapped in `COALESCE` and also uses a neat `FILTER (WHERE rcr.id IS NOT NULL)`
-    // FILTER (WHERE rcr.id IS NOT NULL) ensure there are no "ghost rows"; if there is no recommendation context for a bookshelf item, skip it
-    // To understand COALESCE and the role it plays here, there is one important piece of information to consider; if the filter was to do a
-    // *too* good of a job, and there are *no* recommendation context for *any* bookshelf items, the output of the core engine would be NULL.
-    // Postgres itself would be okay with this! The object arriving in Next.js would simply be `recommendation_context: null`. What would crash
-    // is our JavaScript code on the frontend when it tries to call `.map()` on an empty list! COALESCE acts a safety net. And speaking of JS, 
-    // it acts just like a ternary operator!
-    // `const recommendation_context = output_of_json_agg !== NULL ? output_of_json_agg : []`
-    // Or! The more elegant version that uses what in JavaScript it even called The Nullish *Coalescing* Operator! They're siblings haha! Doing
-    // the exact same thing in two different environment.
-    // `const recommendation_context = output_of_json_agg ?? []`
-    // It works exactly the same here. Query conquered! 🌿
-    // UPDATE: Now also grabs `bi.review` and will soon also grab the connected Reading Journey
-    // Let's fully dissect the growth expansion of this query. We have two LEFT JOIN now and also two COALESCE, as if one wasn't enough haha!
-    // With this second LEFT JOIN, we also introduce the complexity of "Cartesian Product" and the need for JSONB (JSON Binary) rather than
-    // pure JSON! JSON Binary supports equality comparisons which is needed when - not if! - our second LEFT JOIN generates duplicates!
-    // So this is why both COALESCE clauses now don't have `json_build_object(` but rather the new improved `DISTINCT jsonb_build_object(`!
-    // UPDATE: A third LEFT JOIN haha! Reading_Log_Post has entered the picture in order to show the raw thoughts captured upon finishing a book
-    // UPDATE: We also now have a *fourth* COALESCE clause for the tags haha! I will take Claude's word for it: it will still work smoothly, Postgres
-    // handles this efficiently. `DISTINCT jsonb_build_object` also prevents massive Cartesian products. If we start seeing slow page loads on the
-    // bookshelf is when we'd start to want considering optimizing by doing something like moving tags into a correlated subquery. No pre-optimization
-    // UPDATE: Now also grabbing page_count_exact and custom_page_count for the Closest to Finishing sorting
-    text: `
+
+  // It is Monday morning and I have had Gemini act infinitely patient senior developer and... this query is not as scary anymore! In fact!
+  // COALESCE is by far the *least* scary part and the easiest to understand! Let's take this in the order it unfolded and clicked with me,
+  // starting with the question I first asked: why can't we just JOIN the three tables Book, Bookshelf_Item, and Recommendation_Context_Row?
+  // Because. There would be several rows per bookshelf item to accomodate for the Recommendation_Context_Row columns:
+  // bookshelf_item_id, title,   author, recommended_by, link, notes
+  // 101,               My book, me :),  Bob,            NULL  "Scuffed book, but a fun time"
+  // 101,               My book, me :),  Dave,           NULL  "What?"
+  // We'd rather not want this. Compounded over every single item in our bookshelf, it would be a lot of bloat. 
+  // So the core engine of this query is `json_agg` working with `json_build_object` and `GROUP BY bi.id, b.id`. These ensure that we get a
+  // single column recommendation_context instead for every book, all in one row! Where the recommendation context is in neat JSON
+  // bookshelf_item_id, title,   author, recommendation_context
+  // 101,               My book, me :),  [{"recommended_by": "Bob", ...}, {"recommended_by": "Dave", ...}]
+  // We need `GROUP BY bi.id, b.id` since we're matching by both the id of the Bookshelf_Item table and the id of the Book table
+  // The output of this core engine is wrapped in `COALESCE` and also uses a neat `FILTER (WHERE rcr.id IS NOT NULL)`
+  // FILTER (WHERE rcr.id IS NOT NULL) ensure there are no "ghost rows"; if there is no recommendation context for a bookshelf item, skip it
+  // To understand COALESCE and the role it plays here, there is one important piece of information to consider; if the filter was to do a
+  // *too* good of a job, and there are *no* recommendation context for *any* bookshelf items, the output of the core engine would be NULL.
+  // Postgres itself would be okay with this! The object arriving in Next.js would simply be `recommendation_context: null`. What would crash
+  // is our JavaScript code on the frontend when it tries to call `.map()` on an empty list! COALESCE acts a safety net. And speaking of JS, 
+  // it acts just like a ternary operator!
+  // `const recommendation_context = output_of_json_agg !== NULL ? output_of_json_agg : []`
+  // Or! The more elegant version that uses what in JavaScript it even called The Nullish *Coalescing* Operator! They're siblings haha! Doing
+  // the exact same thing in two different environment.
+  // `const recommendation_context = output_of_json_agg ?? []`
+  // It works exactly the same here. Query conquered! 🌿
+  // UPDATE: Now also grabs `bi.review` and will soon also grab the connected Reading Journey
+  // Let's fully dissect the growth expansion of this query. We have two LEFT JOIN now and also two COALESCE, as if one wasn't enough haha!
+  // With this second LEFT JOIN, we also introduce the complexity of "Cartesian Product" and the need for JSONB (JSON Binary) rather than
+  // pure JSON! JSON Binary supports equality comparisons which is needed when - not if! - our second LEFT JOIN generates duplicates!
+  // So this is why both COALESCE clauses now don't have `json_build_object(` but rather the new improved `DISTINCT jsonb_build_object(`!
+  // UPDATE: A third LEFT JOIN haha! Reading_Log_Post has entered the picture in order to show the raw thoughts captured upon finishing a book
+  // UPDATE: We also now have a *fourth* COALESCE clause for the tags haha! I will take Claude's word for it: it will still work smoothly, Postgres
+  // handles this efficiently. `DISTINCT jsonb_build_object` also prevents massive Cartesian products. If we start seeing slow page loads on the
+  // bookshelf is when we'd start to want considering optimizing by doing something like moving tags into a correlated subquery. No pre-optimization
+  // UPDATE: Now also grabbing page_count_exact and custom_page_count for the Closest to Finishing sorting
+    `
       SELECT
         bi.id AS bookshelf_item_id,
         bi.status_id,
@@ -133,15 +128,68 @@ export async function getDetailedBookshelf(): Promise<BookshelfItem[]> {
       WHERE bi.user_id = $1
       GROUP BY bi.id, b.id, cw.id
       ORDER BY bi.added_at DESC
-    `,
-    values: [user.id]
-  };
+    `;
 
-  const res = await pool.query(query);
-  const initialBooks = res.rows;
+// Refactored
+export async function getDetailedBookshelfForUser(userId: string): Promise<BookshelfItem[]> {
+  const res = await pool.query({
+    text: DETAILED_BOOKSHELF_SQL,
+    values: [userId],
+  });
 
-  return initialBooks;
+  return res.rows;
+}
+
+// Owner fetch for /bookshelf. Requires a session; editing lives on that page.
+export async function getDetailedBookshelf(): Promise<BookshelfItem[]> {
+  const user = await getCurrentUser();
+  if (!user) {
+    redirect('/login');
+  }
+
+  return getDetailedBookshelfForUser(user.id);
+}
+
+export type PublicBookshelf = {
+  id: string;
+  username: string;
+  first_name: string | null;
+  books: BookshelfItem[];
 };
+
+// Visitor fetch for /u/[username]/bookshelf. Returns null unless the shelf is Public.
+export async function getPublicBookshelfByUsername(username: string): Promise<PublicBookshelf | null> {
+  const cleanUsername = username.trim();
+  if (!cleanUsername) return null;
+
+  const userRes = await pool.query({
+    text: `
+      SELECT id, username, first_name, bookshelf_visibility
+      FROM "User"
+      WHERE LOWER(username) = LOWER($1)
+      LIMIT 1
+    `,
+    values: [cleanUsername],
+  });
+
+  const owner = userRes.rows[0];
+  if (!owner || typeof owner.id !== 'string' || typeof owner.username !== 'string') {
+    return null;
+  }
+
+  if (!isBookshelfPubliclyViewable(owner.bookshelf_visibility)) {
+    return null;
+  }
+
+  const books = await getDetailedBookshelfForUser(owner.id);
+
+  return {
+    id: owner.id,
+    username: owner.username,
+    first_name: typeof owner.first_name === 'string' ? owner.first_name : null,
+    books,
+  };
+}
 
 // Will be used to ensure that the "Add to Bookshelf" button acts as intended: If it's not already in our bookshelf, show "Add to
 // Bookshelf", if it *is*; show "Resting in Bookshelf"
