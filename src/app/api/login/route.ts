@@ -42,7 +42,7 @@ export async function POST(req: Request) {
         { status: 401 }
       );
     }
-    console.log("Login username match:", user.id);
+    // console.log("Login username match:", user.id);
 
     // Now that we have a username match, we check if the password match
     const query2 = {
@@ -53,7 +53,7 @@ export async function POST(req: Request) {
 
     const resp2 = await pool.query(query2);
     const hashedPassword = resp2.rows[0].hashed_password;
-    console.log("Hashed password:", hashedPassword);
+    // console.log("Hashed password:", hashedPassword);
 
     if (await bcrypt.compare(body.password, hashedPassword)) {
       if (user.email && !user.email_verified) {
