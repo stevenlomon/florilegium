@@ -124,6 +124,8 @@ export interface Tag {
   // created_at exists in the database for internal reference but is not used in the UI for now
 }
 
+export type BookshelfVisibility = 'private' | 'public';
+
 export interface User {
   id: string;
   username: string;
@@ -133,6 +135,7 @@ export interface User {
   favorite_quote: string | null; // Attribution not demanded. Those curious enough will look up where it's from 🌿
   joined_at: string;
   default_session_minutes: number; // Never null. User preference first hand, fallback to default 10
+  bookshelf_visibility: BookshelfVisibility; // Private until the owner opens the gate. 'friends' can land later.
 }
 
 export interface PublicProfile {
