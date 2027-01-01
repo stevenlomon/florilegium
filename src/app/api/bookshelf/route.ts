@@ -134,7 +134,7 @@ export async function POST(req: Request) {
     }
     const res = await pool.query(query);
     const item = res.rows[0];
-    console.log("Bookshelf item insertion results", item);
+    // console.log("Bookshelf item insertion results", item);
 
     return NextResponse.json({
       success: "ok",
@@ -205,7 +205,7 @@ export async function PATCH(req: Request) {
         return NextResponse.json({ error: "Item not found or unauthorized" }, { status: 404 });
       }
 
-      console.log(`Successfully updated user rating for Bookshelf_Item with id ${bookshelf_item_id} to:`, updatedUserRating);
+      // console.log(`Successfully updated user rating for Bookshelf_Item with id ${bookshelf_item_id} to:`, updatedUserRating);
 
       return NextResponse.json({
         success: "ok",
@@ -406,7 +406,7 @@ export async function PATCH(req: Request) {
         return NextResponse.json({ error: "Item not found or unauthorized" }, { status: 404 });
       }
 
-      console.log(`Successfully updated custom page count for Bookshelf_Item with id ${bookshelf_item_id} to:`, updatedCustomPageCount);
+      // console.log(`Successfully updated custom page count for Bookshelf_Item with id ${bookshelf_item_id} to:`, updatedCustomPageCount);
 
       return NextResponse.json({
         success: "ok",
@@ -435,7 +435,7 @@ export async function PATCH(req: Request) {
         return NextResponse.json({ error: "Item not found or unauthorized" }, { status: 404 });
       }
 
-      console.log(`Successfully updated review for Bookshelf_Item with id ${bookshelf_item_id}`);
+      // console.log(`Successfully updated review for Bookshelf_Item with id ${bookshelf_item_id}`);
 
       return NextResponse.json({
         success: "ok",
