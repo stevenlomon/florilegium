@@ -5,6 +5,7 @@ import AccountDetailsSection from '@/components/settings/AccountSettingsSection'
 import DismantleAccountButton from '@/components/settings/DismantleAccountButton';
 import ChangePasswordSection from '@/components/settings/ChangePasswordSection';
 import DefaultSessionMinutesSection from '@/components/settings/DefaultSessionMinutesSection';
+import ImportGoodreadsSection from '@/components/settings/ImportGoodreadsSection';
 import { READING_SESSION_DEFAULT_MINUTES } from '@/lib/constants';
 
 export const dynamic = 'force-dynamic'; // Signals to Next.js that this page is server-rendered per request!
@@ -68,6 +69,8 @@ export default async function SettingsPage() {
             Data & Sovereignty
           </h2>
           <div className="bg-white/50 border border-[#E5E0D8] rounded-md shadow-sm flex flex-col">
+
+            <ImportGoodreadsSection />
 
             <div className="p-6 md:p-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-[#E5E0D8]">
               <div className="max-w-md">
