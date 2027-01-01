@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { BookshelfVisibility } from '@/lib/types';
 import {
+  BOOKSHELF_FRIENDS_VISITOR_NOTE,
+  BOOKSHELF_PRIVATE_VISITOR_NOTE,
   BOOKSHELF_PUBLIC_VISITOR_NOTE,
   normalizeBookshelfVisibility,
 } from '@/lib/publicProfile';
@@ -55,8 +57,14 @@ export default function BookshelfVisibilitySection({
     }
   };
 
+  const visitorNote = visibility === 'friends'
+    ? BOOKSHELF_FRIENDS_VISITOR_NOTE
+    : visibility === 'public'
+      ? BOOKSHELF_PUBLIC_VISITOR_NOTE
+      : BOOKSHELF_PRIVATE_VISITOR_NOTE;
+
   return (
-    <div className="bg-white/50 border border-[#E5E0D8] rounded-md shadow-sm p-6 md:p-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div className="bg-white/50 border border-[#E5E0D8] rounded-md shadow-sm p-6 md:p-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 md:gap-8">
       <div className="max-w-md">
         <p className="font-sans text-sm font-semibold text-[#2C302E]">
           Bookshelf visibility
@@ -65,7 +73,7 @@ export default function BookshelfVisibilitySection({
           Keep the shelf private until you choose to open the gate.
         </p>
         <p className="font-serif text-sm text-[#5C613E] mt-2 leading-relaxed">
-          {BOOKSHELF_PUBLIC_VISITOR_NOTE}
+          {visitorNote}
         </p>
         {error && (
           <p className="font-serif text-sm text-[#8C3A3A] italic mt-2">{error}</p>
@@ -74,8 +82,9 @@ export default function BookshelfVisibilitySection({
 
       <div className="flex flex-wrap gap-2 shrink-0">
         {([
-          { id: 'private', label: 'Private bookshelf' },
-          { id: 'public', label: 'Public bookshelf' },
+          { id: 'private', label: 'Private' },
+          { id: 'friends', label: 'Friends-only' },
+          { id: 'public', label: 'Public' },
         ] as const).map((option) => {
           const isActive = visibility === option.id;
           return (

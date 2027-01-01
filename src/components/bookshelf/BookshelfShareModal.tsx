@@ -5,6 +5,9 @@ import { useRouter } from 'next/navigation';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import type { BookshelfVisibility } from '@/lib/types';
 import {
+  BOOKSHELF_FRIENDS_ONLY_NOTE,
+  BOOKSHELF_FRIENDS_SHARE_SUBCOPY,
+  BOOKSHELF_FRIENDS_VISITOR_NOTE,
   BOOKSHELF_PUBLIC_VISITOR_NOTE,
   BOOKSHELF_SHARE_SUBCOPY,
   normalizeBookshelfVisibility,
@@ -30,6 +33,8 @@ export default function BookshelfShareModal({
   useEscapeKey(onClose);
 
   const isPublic = currentVisibility === 'public';
+  const isFriendsOnly = currentVisibility === 'friends';
+  const canCopyLink = isPublic || isFriendsOnly;
   const shareUrl = typeof window === 'undefined'
     ? publicBookshelfPath(username)
     : `${window.location.origin}${publicBookshelfPath(username)}`;
@@ -43,7 +48,7 @@ export default function BookshelfShareModal({
     }
   };
 
-  const handleMakePublic = async () => {
+  const updateVisibility = async (nextVisibility: BookshelfVisibility, failureCopy: string) => {
     if (isSaving) return;
     setIsSaving(true);
     setError('');
@@ -52,16 +57,16 @@ export default function BookshelfShareModal({
       const res = await fetch('/api/users', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bookshelf_visibility: 'public' }),
+        body: JSON.stringify({ bookshelf_visibility: nextVisibility }),
       });
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || 'Failed to make the bookshelf public.');
+        setError(data.error || failureCopy);
         return;
       }
 
-      setCurrentVisibility('public');
+      setCurrentVisibility(nextVisibility);
       router.refresh();
     } catch (saveError) {
       console.error(saveError);
@@ -82,11 +87,16 @@ export default function BookshelfShareModal({
       >
         <h2 className="font-heading text-2xl text-[#2C302E] mb-3">Share your bookshelf</h2>
 
-        {isPublic ? (
+        {canCopyLink ? (
           <>
             <p className="font-serif text-sm text-[#5C613E] italic leading-relaxed">
-              {BOOKSHELF_SHARE_SUBCOPY}
+              {isFriendsOnly ? BOOKSHELF_FRIENDS_SHARE_SUBCOPY : BOOKSHELF_SHARE_SUBCOPY}
             </p>
+            {isFriendsOnly && (
+              <p className="mt-2 font-serif text-sm text-[#5C613E] leading-relaxed">
+                Only accepted mutual friends can open this shelf.
+              </p>
+            )}
 
             <div className="mt-5 flex items-center gap-2 rounded-md border border-[#E5E0D8] bg-[#F7F4EC] px-3 py-2">
               <p className="min-w-0 flex-1 truncate text-left font-sans text-sm text-[#2C302E]" title={shareUrl}>
@@ -114,6 +124,9 @@ export default function BookshelfShareModal({
             <p className="mt-2 min-h-5 font-sans text-xs text-[#5C613E]" aria-live="polite">
               {copied ? 'Copied' : ''}
             </p>
+            <p className="mt-2 font-serif text-sm text-[#5C613E] leading-relaxed">
+              {isFriendsOnly ? BOOKSHELF_FRIENDS_VISITOR_NOTE : BOOKSHELF_PUBLIC_VISITOR_NOTE}
+            </p>
           </>
         ) : (
           <>
@@ -129,11 +142,24 @@ export default function BookshelfShareModal({
             <div className="mt-5 flex justify-center">
               <button
                 type="button"
-                onClick={handleMakePublic}
+                onClick={() => updateVisibility('public', 'Failed to make the bookshelf public.')}
                 disabled={isSaving}
                 className="cursor-pointer rounded border border-[#424B2E]/40 bg-[#424B2E] px-5 py-2.5 font-sans text-sm font-semibold text-[#FCF9F2] transition-colors hover:bg-[#343b24] disabled:opacity-60"
               >
                 {isSaving ? 'Opening...' : 'Make bookshelf public'}
+              </button>
+            </div>
+            <p className="mt-4 font-serif text-sm text-[#5C613E] leading-relaxed">
+              {BOOKSHELF_FRIENDS_ONLY_NOTE}
+            </p>
+            <div className="mt-3 flex justify-center">
+              <button
+                type="button"
+                onClick={() => updateVisibility('friends', 'Failed to make the bookshelf friends-only.')}
+                disabled={isSaving}
+                className="cursor-pointer rounded border border-[#E5E0D8] bg-[#FCF9F2] px-5 py-2.5 font-sans text-sm font-semibold text-[#5C613E] transition-colors hover:border-[#5C613E] hover:text-[#2C302E] disabled:opacity-60"
+              >
+                Make bookshelf friends-only
               </button>
             </div>
           </>
