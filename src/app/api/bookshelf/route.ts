@@ -134,7 +134,7 @@ export async function POST(req: Request) {
     }
     const res = await pool.query(query);
     const item = res.rows[0];
-    console.log("Bookshelf item insertion results", item);
+    // console.log("Bookshelf item insertion results", item);
 
     return NextResponse.json({
       success: "ok",
@@ -205,7 +205,7 @@ export async function PATCH(req: Request) {
         return NextResponse.json({ error: "Item not found or unauthorized" }, { status: 404 });
       }
 
-      console.log(`Successfully updated user rating for Bookshelf_Item with id ${bookshelf_item_id} to:`, updatedUserRating);
+      // console.log(`Successfully updated user rating for Bookshelf_Item with id ${bookshelf_item_id} to:`, updatedUserRating);
 
       return NextResponse.json({
         success: "ok",
@@ -406,7 +406,7 @@ export async function PATCH(req: Request) {
         return NextResponse.json({ error: "Item not found or unauthorized" }, { status: 404 });
       }
 
-      console.log(`Successfully updated custom page count for Bookshelf_Item with id ${bookshelf_item_id} to:`, updatedCustomPageCount);
+      // console.log(`Successfully updated custom page count for Bookshelf_Item with id ${bookshelf_item_id} to:`, updatedCustomPageCount);
 
       return NextResponse.json({
         success: "ok",
@@ -435,7 +435,7 @@ export async function PATCH(req: Request) {
         return NextResponse.json({ error: "Item not found or unauthorized" }, { status: 404 });
       }
 
-      console.log(`Successfully updated review for Bookshelf_Item with id ${bookshelf_item_id}`);
+      // console.log(`Successfully updated review for Bookshelf_Item with id ${bookshelf_item_id}`);
 
       return NextResponse.json({
         success: "ok",
@@ -461,13 +461,22 @@ export async function PATCH(req: Request) {
           [book_id]
         );
         const { ensureCanonicalForIdentifier } = await import('@/lib/canonical/cluster');
-        canonicalWorkId = currentRes.rows[0]?.canonical_work_id
-          ?? (currentRes.rows[0]?.current_external_id
-            ? (await ensureCanonicalForIdentifier(currentRes.rows[0].current_external_id))?.id ?? null
-            : null)
-          ?? (newBookRes.rows[0]?.external_id
-            ? (await ensureCanonicalForIdentifier(newBookRes.rows[0].external_id))?.id ?? null
-            : null);
+        // In order to not cause a *nested nullish chain* (what a term haha), we walk the fallbacks
+        // one step at a time: stored Canonical Work, then the current book, then the new edition.
+        // Same lookup order as the old `??` chain, without nesting `?? null` inside more `??`
+        const currentRow = currentRes.rows[0] as
+          | { canonical_work_id: string | null; current_external_id: string | null }
+          | undefined;
+        const newExternalId = newBookRes.rows[0]?.external_id as string | undefined;
+
+        // Prefer the shelf item's stored Canonical Work, then the current book, then the edition being switched to
+        canonicalWorkId = currentRow?.canonical_work_id ?? null;
+        if (canonicalWorkId === null && currentRow?.current_external_id) {
+          canonicalWorkId = (await ensureCanonicalForIdentifier(currentRow.current_external_id))?.id ?? null;
+        }
+        if (canonicalWorkId === null && newExternalId) {
+          canonicalWorkId = (await ensureCanonicalForIdentifier(newExternalId))?.id ?? null;
+        }
       } catch (clusterError) {
         console.warn("[canonical] edition-switch clustering skipped:", clusterError);
       }
