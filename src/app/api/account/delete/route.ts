@@ -31,6 +31,13 @@ export async function DELETE() {
 
     await pool.query('DELETE FROM "Reading_Track" WHERE user_id = $1', [userId]);
 
+    // Remove every friendship row for this user, whether they sent or received it,
+    // including pending, accepted, and rejected cooldown rows, before the User row is deleted.
+    await pool.query(
+      'DELETE FROM "Friendship" WHERE requester_id = $1 OR addressee_id = $1',
+      [userId]
+    );
+
     await pool.query('DELETE FROM "Verification_Token" WHERE user_id = $1', [userId]);
 
     await pool.query('DELETE FROM "Auth" WHERE user_id = $1', [userId]);
