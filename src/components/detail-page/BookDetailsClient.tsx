@@ -12,9 +12,10 @@ import EditionSwitcherModal from '../shared/EditionSwitcherModal';
 interface BookDetailsClientProps {
   book: Book;
   isAlreadyInBookshelf: boolean;
+  isSignedIn: boolean;
 }
 
-export default function BookDetailsClient({ book, isAlreadyInBookshelf }: BookDetailsClientProps) {
+export default function BookDetailsClient({ book, isAlreadyInBookshelf, isSignedIn }: BookDetailsClientProps) {
   // State to hold the explicitly chosen edition. 
   // If null, we default to the Work-level averages and fallbacks.
   const [activeEdition, setActiveEdition] = useState<Edition | null>(null);
@@ -180,7 +181,11 @@ export default function BookDetailsClient({ book, isAlreadyInBookshelf }: BookDe
 
           {/* ACTIONS */}
           <div className="mt-auto pt-6 w-full">
-            <AddToBookshelfButton book={bookToSave} isAlreadyInBookshelf={isAlreadyInBookshelf} />
+            <AddToBookshelfButton
+              book={bookToSave}
+              isAlreadyInBookshelf={isAlreadyInBookshelf}
+              isSignedIn={isSignedIn}
+            />
           </div>
         </div>
       </article>

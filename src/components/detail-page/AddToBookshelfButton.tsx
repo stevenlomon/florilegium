@@ -2,18 +2,31 @@
 import { Book } from '@/lib/types';
 import { formatAuthors } from '@/lib/formatAuthor';
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 interface AddToBookshelfButtonProps {
   book: Book;
   isAlreadyInBookshelf: boolean;
+  isSignedIn: boolean;
 }
 
-export default function AddToBookshelfButton({ book, isAlreadyInBookshelf }: AddToBookshelfButtonProps) {
+export default function AddToBookshelfButton({ book, isAlreadyInBookshelf, isSignedIn }: AddToBookshelfButtonProps) {
   const [buttonText, setButtonText] = useState(isAlreadyInBookshelf ? "Resting in Bookshelf" : "Add to Bookshelf"); // buttonText is now conditional from the very get-go thanks to server side seeding!
   const [isProcessing, setIsProcessing] = useState(false); // A boolean to lock the button while fetching or showing success
 
   const router = useRouter(); // Needed for router.refresh() in the success state
+
+  if (!isSignedIn) {
+    return (
+      <Link
+        href="/login"
+        className="block w-full font-sans text-xs font-bold tracking-widest uppercase py-3.5 px-8 rounded-md transition-all shadow-sm text-center bg-[#E5E0D8] text-[#5C613E] hover:bg-[#d9d3c8] hover:shadow-md"
+      >
+        Log in to add to Bookshelf
+      </Link>
+    );
+  }
 
   async function handleAddToBookshelf() {
     console.log(`Preparing to save "${book.title}" to the database...`);
