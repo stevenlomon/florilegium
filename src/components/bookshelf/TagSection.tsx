@@ -10,11 +10,12 @@ interface TagSectionProps {
 
   // In addition to all existing tags, we pass *all* the tags that the user has created so that we don't have to make API
   // requests on every keystroke for the auto-complete!
-  allUserTags: Tag[]; 
+  allUserTags: Tag[];
+  readOnly?: boolean;
 }
 
 // The core interaction idea from the group project (type text, press Enter to add, click × to remove) is the same but none of the actual code
-export default function TagSection({ bookshelfItemId, existingTags, allUserTags }: TagSectionProps) {
+export default function TagSection({ bookshelfItemId, existingTags, allUserTags, readOnly = false }: TagSectionProps) {
   const [tags, setTags] = useState<Tag[]>(existingTags); // Pre-filled by the prop
   const [inputValue, setInputValue] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -215,17 +216,20 @@ export default function TagSection({ bookshelfItemId, existingTags, allUserTags 
             className="flex items-center gap-1.5 px-5 py-2 bg-[#424B2E]/10 text-[#424B2E] text-sm font-sans rounded-full border border-[#424B2E]/20"
           >
             {tag.name}
-            <button
-              type="button"
-              onClick={() => detachTag(tag.id)}
-              className="text-[#424B2E]/50 hover:text-[#8C3A3A] transition-colors font-bold"
-              title={`Remove ${tag.name}`}
-            >
-              ×
-            </button>
+            {!readOnly && (
+              <button
+                type="button"
+                onClick={() => detachTag(tag.id)}
+                className="text-[#424B2E]/50 hover:text-[#8C3A3A] transition-colors font-bold"
+                title={`Remove ${tag.name}`}
+              >
+                ×
+              </button>
+            )}
           </span>
         ))}
 
+        {!readOnly && (
         <div className="relative">
           <input
             ref={inputRef}
@@ -267,6 +271,10 @@ export default function TagSection({ bookshelfItemId, existingTags, allUserTags 
             </div>
           )}
         </div>
+        )}
+        {readOnly && tags.length === 0 && (
+          <p className="font-serif italic text-sm text-[#5C613E]/70">No tags yet.</p>
+        )}
       </div>
     </section>
   );

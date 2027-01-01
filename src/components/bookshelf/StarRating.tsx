@@ -12,14 +12,15 @@ const StarIcon = ({ className }: { className?: string }) => (
 interface StarRatingProps {
   initialRating: number | null;
   onRate: (rating: number | null) => Promise<void>;
+  readOnly?: boolean;
 }
 
-export default function StarRating({ initialRating, onRate }: StarRatingProps) {
+export default function StarRating({ initialRating, onRate, readOnly = false }: StarRatingProps) {
   const [hoverRating, setHoverRating] = useState<number | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
   const starsRef = useRef<HTMLDivElement>(null);
 
-  const displayRating = hoverRating !== null ? hoverRating : (initialRating || 0);
+  const displayRating = !readOnly && hoverRating !== null ? hoverRating : (initialRating || 0);
 
   const handleRate = async (rating: number | null) => {
     if (isUpdating) return;
@@ -55,9 +56,9 @@ export default function StarRating({ initialRating, onRate }: StarRatingProps) {
   return (
     <div 
       className={`flex items-center gap-1 transition-opacity ${isUpdating ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}
-      onMouseLeave={() => setHoverRating(null)}
+      onMouseLeave={() => { if (!readOnly) setHoverRating(null); }}
     >
-      {initialRating !== null && (
+      {!readOnly && initialRating !== null && (
         <button 
           onClick={() => handleRate(null)}
           className="text-[#5C613E]/50 hover:text-[#2C302E] text-xs font-bold mr-1 px-1"
@@ -70,12 +71,12 @@ export default function StarRating({ initialRating, onRate }: StarRatingProps) {
       <div
         ref={starsRef}
         className="flex items-center gap-1"
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
+        onTouchStart={readOnly ? undefined : handleTouchStart}
+        onTouchMove={readOnly ? undefined : handleTouchMove}
+        onTouchEnd={readOnly ? undefined : handleTouchEnd}
       >
         {[1, 2, 3, 4, 5].map((star) => (
-          <div key={star} className="relative w-7 h-7 cursor-pointer">
+          <div key={star} className={`relative w-7 h-7 ${readOnly ? '' : 'cursor-pointer'}`}>
 
             {/* Layer 1: Background Empty Star */}
             <div className="absolute inset-0 text-[#E5E0D8]">
@@ -95,10 +96,12 @@ export default function StarRating({ initialRating, onRate }: StarRatingProps) {
             </div>
 
             {/* Layer 3: Invisible Hitboxes (mouse only — touch is handled by the container) */}
-            <div className="absolute inset-0 flex z-10">
-              <div className="w-1/2 h-full" onMouseEnter={() => setHoverRating(star - 0.5)} onClick={() => handleRate(star - 0.5)} />
-              <div className="w-1/2 h-full" onMouseEnter={() => setHoverRating(star)} onClick={() => handleRate(star)} />
-            </div>
+            {!readOnly && (
+              <div className="absolute inset-0 flex z-10">
+                <div className="w-1/2 h-full" onMouseEnter={() => setHoverRating(star - 0.5)} onClick={() => handleRate(star - 0.5)} />
+                <div className="w-1/2 h-full" onMouseEnter={() => setHoverRating(star)} onClick={() => handleRate(star)} />
+              </div>
+            )}
           </div>
         ))}
       </div>

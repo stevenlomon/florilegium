@@ -6,9 +6,10 @@ import { useRouter } from 'next/navigation';
 interface ReviewSectionProps {
   bookshelfItemId: string;
   initialReview: string | null;
+  readOnly?: boolean;
 }
 
-export default function ReviewSection({ bookshelfItemId, initialReview }: ReviewSectionProps) {
+export default function ReviewSection({ bookshelfItemId, initialReview, readOnly = false }: ReviewSectionProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [reviewText, setReviewText] = useState(initialReview || '');
   const [isSaving, setIsSaving] = useState(false);
@@ -46,10 +47,20 @@ export default function ReviewSection({ bookshelfItemId, initialReview }: Review
   return (
     <section>
       <h3 className="font-sans text-[10px] font-bold uppercase tracking-[0.2em] text-[#5C613E] mb-3">
-        Your Review
+        {readOnly ? 'Review' : 'Your Review'}
       </h3>
 
-      {isEditing ? (
+      {readOnly ? (
+        initialReview ? (
+          <div className="w-full p-6 border-2 border-[#E5E0D8] rounded-md bg-white/50">
+            <p className="font-serif text-[#2C302E] text-sm leading-relaxed whitespace-pre-wrap">
+              {initialReview}
+            </p>
+          </div>
+        ) : (
+          <p className="font-serif italic text-sm text-[#5C613E]/70">No review yet.</p>
+        )
+      ) : isEditing ? (
         <div className="w-full p-4 border-2 border-[#E5E0D8] rounded-md bg-white shadow-sm flex flex-col gap-4 animate-in fade-in duration-200">
           <textarea
             autoFocus
