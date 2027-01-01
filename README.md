@@ -2,7 +2,7 @@
 
 **Status:** Out of Beta! Live now at [florilegium.page](https://florilegium.page) without the beta subdomain
 
-**Next feature to be built out:** Friend system and public facing read-only versions of the Profile page and User Bookshelves
+**Next feature to be built out:** v1 of the friend system! Public profiles are live; public bookshelves are opt-in and private by default.
 
 ## Product Philosophy & Aesthetic Identity
 
@@ -18,7 +18,7 @@
         
     - _Intention honored:_ Deliberate curatorial decisions (such as consciously marking a book `Dropped` at page 0) carry weight above passive defaults (`Intend to Read`).
         
-    - _Privacy & calm ("Feeds are weeds"):_ No exposed page numbers or progress bars on public-facing profile cards; **Reading Tracks** is strictly private forever. Social interaction is mutual-friendship-only with zero algorithmic feeds or follower counts.
+    - _Privacy & calm ("Feeds are weeds"):_ No exposed page numbers or progress bars on public-facing profile cards; **Reading Tracks** is strictly private forever. A bookshelf stays private until the owner turns Public on; visitors then see a read-only shelf, including ratings, reviews, tags, and reading journeys. Social interaction is mutual-friendship-only with zero algorithmic feeds or follower counts.
 
 
 ## Stack
@@ -30,7 +30,7 @@
 
 
 ## Core tables
-- `"User"` — id, username, joined_at, bio, favorite_quote, profile image fields, email auth.
+- `"User"` — id, username, joined_at, bio, favorite_quote, profile image fields, email auth, bookshelf visibility.
 - `"Book"` — Open Library–anchored work: title, author (raw; `;`-separated), `external_provider` / `external_id`, covers, page counts, `first_publish_year`, plus Phase-1 editorial overrides (`original_year`, `display_title`, `display_author`).
 - `"Bookshelf_Item"` — User ↔ book: status, rating, review, custom page/cover, horizon/peak slots; hangs journeys, tags, recommendation context.
 - `"Reading_Track"` — Workbench slots: name, description, active journey, follow-up shelf item.
