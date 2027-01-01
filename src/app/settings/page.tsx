@@ -6,7 +6,9 @@ import DismantleAccountButton from '@/components/settings/DismantleAccountButton
 import ChangePasswordSection from '@/components/settings/ChangePasswordSection';
 import DefaultSessionMinutesSection from '@/components/settings/DefaultSessionMinutesSection';
 import ImportGoodreadsSection from '@/components/settings/ImportGoodreadsSection';
+import BookshelfVisibilitySection from '@/components/settings/BookshelfVisibilitySection';
 import { READING_SESSION_DEFAULT_MINUTES } from '@/lib/constants';
+import { normalizeBookshelfVisibility } from '@/lib/publicProfile';
 
 export const dynamic = 'force-dynamic'; // Signals to Next.js that this page is server-rendered per request!
 
@@ -40,7 +42,17 @@ export default async function SettingsPage() {
           />
         </section>
 
-        {/* SECTION 2: READING PREFERENCES */}
+        {/* SECTION 2: PRIVACY */}
+        <section>
+          <h2 className="font-sans text-xs font-bold tracking-widest uppercase text-[#5C613E] mb-4 pl-1">
+            Privacy
+          </h2>
+          <BookshelfVisibilitySection
+            initialVisibility={normalizeBookshelfVisibility(user.bookshelf_visibility)}
+          />
+        </section>
+
+        {/* SECTION 3: READING PREFERENCES */}
         <section>
           <h2 className="font-sans text-xs font-bold tracking-widest uppercase text-[#5C613E] mb-4 pl-1">
             Reading Preferences
@@ -63,7 +75,7 @@ export default async function SettingsPage() {
           </div>
         </section>
 
-        {/* SECTION 3: DATA & SOVEREIGNTY */}
+        {/* SECTION 4: DATA & SOVEREIGNTY */}
         <section>
           <h2 className="font-sans text-xs font-bold tracking-widest uppercase text-[#5C613E] mb-4 pl-1">
             Data & Sovereignty
@@ -99,7 +111,7 @@ export default async function SettingsPage() {
           </div>
         </section>
 
-        {/* SECTION 4: LOGOUT */}
+        {/* SECTION 5: LOGOUT */}
         <section className="pt-12 flex justify-start">
           <LogoutButton />
         </section>
