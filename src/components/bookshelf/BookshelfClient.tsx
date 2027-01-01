@@ -8,6 +8,7 @@ import BookDetailsModal from './BookDetailsModal';
 import { COLLAPSED_TAGS_LIMIT } from '@/lib/constants';
 import { parseUTC } from '@/lib/parseUTC';
 import { formatStoredAuthors, primaryAuthorName } from '@/lib/formatAuthor';
+import ImportGoodreadsSection from '@/components/settings/ImportGoodreadsSection';
 
 interface BookshelfClientProps {
   initialBooks: BookshelfItem[];
@@ -594,7 +595,7 @@ export default function BookshelfClient({ initialBooks, allUserTags }: Bookshelf
 
         {/* UPDATED ZERO RESULTS STATE */}
         {filteredBooks.length === 0 && (
-          <div className="col-span-full py-20 flex flex-col items-center justify-center text-center opacity-70">
+          <div className={`col-span-full py-20 flex flex-col items-center justify-center text-center ${books.length === 0 && !localSearchTerm && selectedTags.length === 0 ? '' : 'opacity-70'}`}>
             <span className="text-4xl mb-4">🍂</span>
             {localSearchTerm ? (
               <p className="text-[#5C613E] font-serif italic text-lg">
@@ -604,6 +605,8 @@ export default function BookshelfClient({ initialBooks, allUserTags }: Bookshelf
               <p className="text-[#5C613E] font-serif italic text-lg">
                 No books match all selected tags.
               </p>
+            ) : books.length === 0 ? (
+              <ImportGoodreadsSection variant="empty-shelf" />
             ) : (
               <p className="text-[#5C613E] font-serif italic text-lg">
                 No books found in this section.
