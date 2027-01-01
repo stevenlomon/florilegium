@@ -2,7 +2,7 @@
 
 **Status:** Out of Beta! Live now at [florilegium.page](https://florilegium.page) without the beta subdomain
 
-**Next feature to be built out:** v1 of the friend system! Public profiles are live; public bookshelves are opt-in and private by default.
+**Next feature to be built out:** Only time will tell 🌿 But Friend System v1 is now live! Mutual friendships start from a shared profile URL; bookshelves stay private by default, with Friends-only and Public as owner choices.
 
 ## Product Philosophy & Aesthetic Identity
 
@@ -18,7 +18,7 @@
         
     - _Intention honored:_ Deliberate curatorial decisions (such as consciously marking a book `Dropped` at page 0) carry weight above passive defaults (`Intend to Read`).
         
-    - _Privacy & calm ("Feeds are weeds"):_ No exposed page numbers or progress bars on public-facing profile cards; **Reading Tracks** is strictly private forever. A bookshelf stays private until the owner turns Public on; visitors then see a read-only shelf, including ratings, reviews, tags, and reading journeys. Social interaction is mutual-friendship-only with zero algorithmic feeds or follower counts.
+    - _Privacy & calm ("Feeds are weeds"):_ No exposed page numbers or progress bars on public-facing profile cards; **Reading Tracks** is strictly private forever. A bookshelf stays private until the owner opens it to friends or the public; allowed visitors then see a read-only shelf, including ratings, reviews, tags, and reading journeys. Friendships are mutual, started only from a shared profile URL, with zero algorithmic feeds, follower counts, or real-time notifications.
 
 
 ## Stack
@@ -35,6 +35,7 @@
 - `"Bookshelf_Item"` — User ↔ book: status, rating, review, custom page/cover, horizon/peak slots; hangs journeys, tags, recommendation context.
 - `"Reading_Track"` — Workbench slots: name, description, active journey, follow-up shelf item.
 - `"Reading_Journey"` — Progress history: `current_page`, `started_at` / `finished_at`, iteration, rekindled.
+- `"Friendship"` — One unordered pair per two users: pending, accepted, or rejected, with a quiet 24-hour cooldown after a decline.
  
 
 ## Local Cultivation
