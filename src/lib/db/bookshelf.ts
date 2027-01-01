@@ -1,7 +1,9 @@
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import { pool } from '@/lib/db';
-import { isBookshelfPubliclyViewable } from '@/lib/publicProfile';
+import { canViewBookshelf } from '@/lib/publicProfile';
+import { areAcceptedFriends } from '@/lib/db/friends';
+
 import { type BookshelfItem } from '../types';
 
 const DETAILED_BOOKSHELF_SQL = 
@@ -157,8 +159,11 @@ export type PublicBookshelf = {
   books: BookshelfItem[];
 };
 
-// Visitor fetch for /u/[username]/bookshelf. Returns null unless the shelf is Public.
-export async function getPublicBookshelfByUsername(username: string): Promise<PublicBookshelf | null> {
+// Visitor fetch for /u/[username]/bookshelf. Returns null unless the viewer may open the shelf.
+export async function getPublicBookshelfByUsername(
+  username: string,
+  viewerId?: string | null
+): Promise<PublicBookshelf | null> {
   const cleanUsername = username.trim();
   if (!cleanUsername) return null;
 
@@ -177,7 +182,13 @@ export async function getPublicBookshelfByUsername(username: string): Promise<Pu
     return null;
   }
 
-  if (!isBookshelfPubliclyViewable(owner.bookshelf_visibility)) {
+  const areFriends = viewerId ? await areAcceptedFriends(viewerId, owner.id) : false;
+  if (!canViewBookshelf({
+    visibility: owner.bookshelf_visibility,
+    ownerId: owner.id,
+    viewerId,
+    areFriends,
+  })) {
     return null;
   }
 
