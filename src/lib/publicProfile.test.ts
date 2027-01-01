@@ -1,9 +1,40 @@
-import { PUBLIC_PROFILE_COLUMNS, publicProfilePath, toPublicProfile } from './publicProfile';
+import {
+  PUBLIC_PROFILE_COLUMNS,
+  isBookshelfPubliclyViewable,
+  isBookshelfVisibility,
+  publicBookshelfPath,
+  publicProfilePath,
+  toPublicProfile,
+} from './publicProfile';
 
 describe('publicProfilePath', () => {
   test('builds the /u/ share path and encodes the username', () => {
     expect(publicProfilePath('stevenlomon')).toBe('/u/stevenlomon');
     expect(publicProfilePath('Bob The Reader')).toBe('/u/Bob%20The%20Reader');
+  });
+});
+
+describe('publicBookshelfPath', () => {
+  test('builds the /u/bookshelf share path and encodes the username', () => {
+    expect(publicBookshelfPath('stevenlomon')).toBe('/u/stevenlomon/bookshelf');
+    expect(publicBookshelfPath('Bob The Reader')).toBe('/u/Bob%20The%20Reader/bookshelf');
+  });
+});
+
+describe('isBookshelfPubliclyViewable', () => {
+  test('opens the gate only for public shelves', () => {
+    expect(isBookshelfPubliclyViewable('public')).toBe(true);
+    expect(isBookshelfPubliclyViewable('private')).toBe(false);
+    expect(isBookshelfPubliclyViewable('friends')).toBe(false);
+    expect(isBookshelfPubliclyViewable(null)).toBe(false);
+  });
+});
+
+describe('isBookshelfVisibility', () => {
+  test('accepts only the V1 private and public states', () => {
+    expect(isBookshelfVisibility('private')).toBe(true);
+    expect(isBookshelfVisibility('public')).toBe(true);
+    expect(isBookshelfVisibility('friends')).toBe(false);
   });
 });
 
@@ -54,5 +85,6 @@ describe('PUBLIC_PROFILE_COLUMNS', () => {
     ]);
     expect(PUBLIC_PROFILE_COLUMNS).not.toContain('email');
     expect(PUBLIC_PROFILE_COLUMNS).not.toContain('default_session_minutes');
+    expect(PUBLIC_PROFILE_COLUMNS).not.toContain('bookshelf_visibility');
   });
 });
