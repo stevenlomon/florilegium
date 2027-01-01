@@ -7,8 +7,8 @@
 // Here is this file summarized by Grok:
 // This file is the one home for friendship SQL. Pages and route handlers both call it.
 // Reads: areAcceptedFriends, getProfileFriendship, countIncomingFriendRequests,
-// getFriendsPageData, and getFriendUsernames. These serve the bookshelf gate, the public
-// profile, the sidebar count, `/friends`, and account export.
+// and getFriendsPageData. These serve the bookshelf gate, the public profile,
+// the sidebar count, and `/friends`.
 // Writes: sendFriendRequest, acceptFriendRequest, declineFriendRequest,
 // cancelFriendRequest, and unfriendUser. sendFriendRequest runs in a transaction, locks
 // the unordered pair, and asks decideFriendRequest() whether to insert, auto-accept,
@@ -218,26 +218,6 @@ export async function getFriendsPageData(userId: string): Promise<{
   }
 
   return { incoming, outgoing, friends };
-}
-
-export async function getFriendUsernames(userId: string) {
-  const res = await pool.query({
-    text: `
-      SELECT u.username
-      FROM "Friendship" f
-      JOIN "User" u
-        ON u.id = CASE
-          WHEN f.requester_id = $1 THEN f.addressee_id
-          ELSE f.requester_id
-        END
-      WHERE (f.requester_id = $1 OR f.addressee_id = $1)
-        AND f.status = 'accepted'
-      ORDER BY u.username ASC
-    `,
-    values: [userId],
-  });
-
-  return res.rows.map((row) => row.username as string);
 }
 
 async function applyFriendRequest(
