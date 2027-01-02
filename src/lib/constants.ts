@@ -1,5 +1,6 @@
 export const OPEN_LIBRARY_PAGE_SEARCH_RESULT_LIMIT = 20; // To match Open Library's standard pagination
-export const SUMMARY_CHARACTER_LIMIT = 1000;
+export const SUMMARY_CHARACTER_LIMIT = 1000; // Any summary above this character limit will be "expandable and foldable"
+export const SUMMARY_MIN_WORD_COUNT = 10; // Below this, the detail page uses the no-summary state
 export const MAX_EDITIONS_FOR_PAGE_COUNT_ESTIMATE = 50; // Fast initial fetch for average page calculation
 export const MAX_EDITIONS_FOR_EDITION_SWITCHER = 200;   // Deep dive when user explicitly opens the switcher
 export const COLLAPSED_TAGS_LIMIT = 6; // Changed from 10 to 6 for now, let's see how it feels in production!
