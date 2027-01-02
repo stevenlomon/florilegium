@@ -5,12 +5,18 @@ const {
   mockQuery,
   mockGetCurrentUser,
   mockEnsureCanonical,
+  mockFindCanonical,
   mockListMembers,
+  mockResolveOlWorkId,
+  mockListEditionIds,
 } = vi.hoisted(() => ({
   mockQuery: vi.fn(),
   mockGetCurrentUser: vi.fn(),
   mockEnsureCanonical: vi.fn(),
+  mockFindCanonical: vi.fn(),
   mockListMembers: vi.fn(),
+  mockResolveOlWorkId: vi.fn(),
+  mockListEditionIds: vi.fn(),
 }));
 
 vi.mock('@/lib/db', () => ({
@@ -23,10 +29,19 @@ vi.mock('@/lib/auth', () => ({
 
 vi.mock('@/lib/canonical/cluster', () => ({
   ensureCanonicalForIdentifier: mockEnsureCanonical,
+  findExistingCanonicalForIdentifier: mockFindCanonical,
 }));
 
 vi.mock('@/lib/db/canonical', () => ({
   listMembers: mockListMembers,
+}));
+
+vi.mock('@/lib/canonical/ol', () => ({
+  isOlIdentifier: (value: string) => /^OL\d+[WM]$/i.test(value),
+  resolveOlWorkId: mockResolveOlWorkId,
+  listEditionIdsForOlWork: mockListEditionIds,
+  mapPool: async <T, R>(items: T[], _limit: number, mapper: (item: T) => Promise<R>) =>
+    Promise.all(items.map((item) => mapper(item))),
 }));
 
 type QueryArg = string | { text: string; values?: unknown[] };
@@ -35,6 +50,8 @@ type ShelfRow = {
   id: string;
   book_id: number;
   status_id: number;
+  canonical_work_id?: string | null;
+  external_id?: string | null;
 };
 
 const signedInUser = { id: 11, username: 'BobTheReader' };
@@ -75,9 +92,16 @@ function stubBookshelf(options: {
     }
 
     if (sql.includes('FROM "Bookshelf_Item"') && sql.includes('canonical_work_id')) {
+      const rows = existing
+        ? [{
+            canonical_work_id: null,
+            external_id: externalId,
+            ...existing,
+          }]
+        : [];
       return {
-        rows: existing ? [existing] : [],
-        rowCount: existing ? 1 : 0,
+        rows,
+        rowCount: rows.length,
       };
     }
 
@@ -117,9 +141,15 @@ describe('POST /api/bookshelf', () => {
     mockQuery.mockReset();
     mockGetCurrentUser.mockReset();
     mockEnsureCanonical.mockReset();
+    mockFindCanonical.mockReset();
     mockListMembers.mockReset();
+    mockResolveOlWorkId.mockReset();
+    mockListEditionIds.mockReset();
     mockGetCurrentUser.mockResolvedValue(signedInUser);
     mockEnsureCanonical.mockResolvedValue({ id: CANONICAL_ID });
+    mockFindCanonical.mockResolvedValue({ id: CANONICAL_ID });
+    mockResolveOlWorkId.mockImplementation(async (identifier: string) => identifier);
+    mockListEditionIds.mockResolvedValue([]);
     mockListMembers.mockResolvedValue([
       { canonical_work_id: CANONICAL_ID, ol_work_id: 'OL13725921W', is_anchor: true, edition_count: 1 },
       { canonical_work_id: CANONICAL_ID, ol_work_id: 'OL999W', is_anchor: false, edition_count: 1 },
@@ -201,6 +231,7 @@ describe('POST /api/bookshelf', () => {
         id: 'sibling-shelf-item',
         book_id: SIBLING_BOOK_ID,
         status_id: 3,
+        external_id: 'OL999W',
       },
     });
 
@@ -216,6 +247,34 @@ describe('POST /api/bookshelf', () => {
       user_id: signedInUser.id,
       book_id: SIBLING_BOOK_ID,
       status_id: 3,
+    });
+    expect(insertWasCalled()).toBe(false);
+  });
+
+  test('edition already on the shelf returns that existing item when adding the parent work', async () => {
+    mockListEditionIds.mockResolvedValue(['OL27900620M']);
+    stubBookshelf({
+      externalId: 'OL23166W',
+      existing: {
+        id: 'edition-shelf-item',
+        book_id: SIBLING_BOOK_ID,
+        status_id: 4,
+        external_id: 'OL27900620M',
+      },
+    });
+
+    const response = await POST(addRequest({
+      book_id: REQUESTED_BOOK_ID,
+      status_id: STATUS_ID,
+    }));
+    const body = await readJson(response);
+
+    expect(response.status).toBe(200);
+    expect(body.data).toEqual({
+      id: 'edition-shelf-item',
+      user_id: signedInUser.id,
+      book_id: SIBLING_BOOK_ID,
+      status_id: 4,
     });
     expect(insertWasCalled()).toBe(false);
   });
