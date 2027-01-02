@@ -2,7 +2,7 @@
 
 Live at [florilegium.page](https://florilegium.page)
 
-**Latest feature:** Friend System v1 is now live! Mutual friendships start from a shared profile URL; bookshelves stay private by default, with Friends-only and Public as owner choices.
+**Latest feature:** Friend System v1 is now live! Mutual friendships start from a shared profile URL or an accepted friend's list; bookshelves stay private by default, with Friends-only and Public as owner choices.
 
 ## Product Philosophy & Aesthetic Identity
 
