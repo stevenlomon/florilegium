@@ -7,8 +7,8 @@
 // Here is this file summarized by Grok:
 // This file is the one home for friendship SQL. Pages and route handlers both call it.
 // Reads: areAcceptedFriends, getProfileFriendship, countIncomingFriendRequests,
-// and getFriendsPageData. These serve the bookshelf gate, the public profile,
-// the sidebar count, and `/friends`.
+// getFriendsPageData, and getFriendListVisibleToViewer. These serve the bookshelf gate,
+// the public profile, the sidebar count, `/friends`, and a mutual friend's profile list.
 // Writes: sendFriendRequest, acceptFriendRequest, declineFriendRequest,
 // cancelFriendRequest, and unfriendUser. sendFriendRequest runs in a transaction, locks
 // the unordered pair, and asks decideFriendRequest() whether to insert, auto-accept,
@@ -218,6 +218,44 @@ export async function getFriendsPageData(userId: string): Promise<{
   }
 
   return { incoming, outgoing, friends };
+}
+
+export async function getAcceptedFriendsForUser(userId: string): Promise<FriendshipPerson[]> {
+  const res = await pool.query({
+    text: `
+      SELECT
+        u.id,
+        u.username,
+        u.first_name,
+        u.profile_image_url
+      FROM "Friendship" f
+      JOIN "User" u
+        ON u.id = CASE
+          WHEN f.requester_id = $1 THEN f.addressee_id
+          ELSE f.requester_id
+        END
+      WHERE (f.requester_id = $1 OR f.addressee_id = $1)
+        AND f.status = 'accepted'
+      ORDER BY LOWER(COALESCE(u.first_name, u.username)), LOWER(u.username)
+    `,
+    values: [userId],
+  });
+
+  return res.rows.map((row) => toPerson(row));
+}
+
+// Returns the profile owner's accepted friends only when the viewer is one of them.
+// The viewer is left out of the list so the modal shows who else is already in the garden.
+export async function getFriendListVisibleToViewer(
+  viewerId: string | null,
+  ownerId: string
+): Promise<FriendshipPerson[] | null> {
+  const { canViewFriendList } = await import('@/lib/publicProfile');
+  const areFriends = viewerId ? await areAcceptedFriends(viewerId, ownerId) : false;
+  if (!canViewFriendList({ viewerId, ownerId, areFriends })) return null;
+
+  const friends = await getAcceptedFriendsForUser(ownerId);
+  return friends.filter((person) => person.id !== viewerId);
 }
 
 async function applyFriendRequest(
