@@ -7,6 +7,7 @@ import { type Book, type Edition } from '@/lib/types';
 import { formatAuthors, formatFirstLastAuthors } from '@/lib/formatAuthor';
 import AddToBookshelfButton from './AddToBookshelfButton';
 import ExpandableSummary from './ExpandableSummary';
+import { displaySubjects } from '@/lib/bookSubjects';
 import EditionSwitcherModal from '../shared/EditionSwitcherModal';
 
 interface BookDetailsClientProps {
@@ -150,20 +151,7 @@ export default function BookDetailsClient({ book, isAlreadyInBookshelf, isSigned
 
           {/* SUBJECT TAGS */}
           <div className="flex flex-wrap gap-2 mb-8">
-            {book.subjects
-              ?.map((subject: string) =>
-                subject
-                  .split(' -- ')[0]
-                  .replace(/\s*\(fictional works by one author\)/gi, '')
-                  .trim()
-              )
-              .filter((subject: string) => {
-                if (!subject) return false;
-                if (subject.toLowerCase().startsWith('nyt:')) return false;
-                if (subject.toLowerCase() === 'literature') return false;
-                return true;
-              })
-              .slice(0, 4)
+            {displaySubjects(book.subjects)
               .map((subject: string, idx: number) => (
                 <span key={idx} className="bg-[#EFEBE1] text-[#424B2E] text-xs font-sans px-3 py-1 rounded-full capitalize">
                   {subject}
