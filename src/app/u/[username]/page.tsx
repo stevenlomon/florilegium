@@ -13,7 +13,7 @@ import {
   getProfileFavorites,
   getPublicProfileByUsername,
 } from '@/lib/db/profile';
-import { getProfileFriendship } from '@/lib/db/friends';
+import { getFriendListVisibleToViewer, getProfileFriendship } from '@/lib/db/friends';
 import { publicBookshelfPath } from '@/lib/publicProfile';
 
 export const dynamic = 'force-dynamic';
@@ -31,12 +31,13 @@ export default async function PublicProfilePage({
   }
 
   const viewer = await getCurrentUser();
-  const [currentlyReading, favorites, horizonBooks, canSeeBookshelf, friendship] = await Promise.all([
+  const [currentlyReading, favorites, horizonBooks, canSeeBookshelf, friendship, visibleFriends] = await Promise.all([
     getCurrentlyReadingForUser(profile.id),
     getProfileFavorites(profile.id),
     getHorizonBooksForUser(profile.id),
     canViewerSeeBookshelf(profile.id, viewer?.id ?? null),
     getProfileFriendship(viewer?.id ?? null, profile.id),
+    getFriendListVisibleToViewer(viewer?.id ?? null, profile.id),
   ]);
 
   const memberSince = profile.joined_at
@@ -62,6 +63,7 @@ export default async function PublicProfilePage({
           isOwnProfile={viewer?.id === profile.id}
           initialState={friendship.state}
           friendshipId={friendship.friendshipId}
+          visibleFriends={visibleFriends}
         />
       </div>
       <CurrentlyReadingSection books={currentlyReading} />

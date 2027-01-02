@@ -67,6 +67,18 @@ export function canViewBookshelf(params: {
   return false;
 }
 
+// Friend lists on a public profile stay inside an accepted mutual friendship.
+// Logged-out visitors, strangers, and the owner looking at their own public page do not get the list.
+export function canViewFriendList(params: {
+  viewerId?: string | null;
+  ownerId: string;
+  areFriends?: boolean;
+}) {
+  const { viewerId, ownerId, areFriends = false } = params;
+  if (!viewerId || viewerId === ownerId) return false;
+  return areFriends;
+}
+
 // This is the "privacy gate". Postgres can hand back a whole user row, including email and session 
 // preferences. This function copies only the public fields into a `PublicProfile`.
 export function toPublicProfile(row: Record<string, unknown> | null | undefined): PublicProfile | null {

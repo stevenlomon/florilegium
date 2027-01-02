@@ -14,7 +14,7 @@ Live at [florilegium.page](https://florilegium.page)
   - _Exact over estimate:_ Sort ratios and progress calculations use true page counts (`custom_page_count ?? page_count_exact`) rather than rounded estimates so the shelf feels trustworthy and alive.
   - _Live over stale / Single source of truth:_ The Bookshelf is a breathing reflection of actual reading progress. The sort order and progress indicators share the exact same denominator so the shelf's story never contradicts the book's story.
   - _Intention honored:_ Deliberate curatorial decisions (such as consciously marking a book `Dropped` at page 0) carry weight above passive defaults (`Intend to Read`).
-  - _Privacy & calm ("Feeds are weeds"):_ No exposed page numbers or progress bars on public-facing profile cards. Reading Tracks always stay strictly private, even when a bookshelf is shared with friends or made public. A bookshelf stays private until the owner opens it to friends or the public; allowed visitors then see a read-only shelf, including ratings, reviews, tags, and reading journeys. Friendships are mutual, started only from a shared profile URL, with zero algorithmic feeds or follower counts, and no real-time sockets or subscriptions; counts update on navigation or refresh.
+  - _Privacy & calm:_ Public profile cards hide page numbers and progress bars, and Reading Tracks stay strictly private forever. Bookshelves default to private; opening one to friends or the public shows a read-only shelf (ratings, reviews, tags, and journeys). Friendships are mutual and start from a shared profile link or an accepted friend's list—which only accepted friends can view—with zero follower counts, feeds, or real-time notifications.
 
 
 ## Stack

@@ -115,10 +115,10 @@ export default function HelpPage() {
             Friends
           </h2>
           <p className="mb-4">
-            Friendships begin from a shared profile link at <i>/u/username</i>. One person sends a request, the other accepts, and both then appear on the Friends page. Incoming requests live there too, with a quiet count in the sidebar that updates when you move through the garden.
+            Friendships begin on a public profile at <i>/u/username</i>, whether you arrive from a shared link or from an accepted friend&apos;s friend list. One person sends a request, the other accepts, and both then appear on the Friends page. Incoming requests live there too, with a quiet count in the sidebar that updates when you move through the garden.
           </p>
           <p>
-            There is no username search, no follower count, and no activity feed. A bookshelf can stay private, open only to accepted mutual friends, or become public.
+            There is no username search, no follower count, and no activity feed. A bookshelf can stay private, open only to accepted mutual friends, or become public. Only accepted friends can open a Friends list from each other&apos;s public profile. Logged-out visitors and strangers never see that list.
           </p>
         </section>
 
