@@ -21,28 +21,28 @@ export default function HelpPage() {
             The Core Ethos: Intentional, grounded, human. Signal Over Noise
           </h2>
           <p className="text-base leading-relaxed">
-            Florilegium is a sanctuary designed, first and foremost, for myself to rekindle and cultivate my love for reading. I want to get back to reading as much as I did when I was 10-12. And I&apos;d say I&apos;m getting there!
+            Florilegium is a sanctuary designed, first and foremost, for myself to rekindle and cultivate my love for reading. I want to get back to reading as much as I did when I was 10, now as 30. And I&apos;d say I&apos;ve gotten there!
           </p>
           <p className="text-base leading-relaxed">
-            My own personal problem with modern book tracking sites is that somewhere along the way we started valuing noise over signal. Before we have even read the first page our mind is poisoned by aggregated scores from thousands of strangers and the top-voted &quot;hot takes&quot; that generate cynical discourse and confirmation bias. It&apos;s cognitive pollution. It&apos;s all noise.
+            My own personal problem with modern book tracking sites is that somewhere along the way I started valuing noise over signal. Before I have even read the first page my mind is poisoned by aggregated scores from thousands of strangers and the top-voted &quot;hot takes&quot; that generate cynical discourse and confirmation bias. It&apos;s cognitive pollution.
           </p>
           <p className="text-base leading-relaxed text-[#5C613E]">
-            Florilegium is an invitation to get back to reading the way we did as children. An invitation to start prioritizing signal over noise.
+            Florilegium is an invitation to get back to reading the way I did as a child. An invitation to start prioritizing signal over noise.
           </p>
           <p className="text-base leading-relaxed text-[#5C613E]">
-            In the cases where we weren&apos;t told what to read, the most magical and formative reading experiences were those grounded in resonance and curiosity. You finished a book a friend recommended and you can&apos;t stop thinking about it. You saw a book that simply spoke to you at Barnes & Noble and it kept you up at night.
+            In the cases where I wasn&apos;t told what to read, the most magical and formative reading experiences were those grounded in resonance and curiosity. You finished a book a friend recommended and you can&apos;t stop thinking about it. You saw a book that simply spoke to you at the local bookstore and it kept you up at night.
           </p>
           <p className="text-base leading-relaxed">
             How does this translate to us now as adults in the Attention Economy age?
           </p>
           <p className="text-base leading-relaxed">
-            One or two strong recommendations from Booktubers we resonate with. A recommendation from a friend we hold close to our heart. A book that genuinely draws you in and compels you at a second hand store or the local library. And a page estimate. I would argue that that&apos;s all we truly need to make a decision to read something.
+            One or two strong recommendations from BookTubers I resonate with. A recommendation from a friend I hold close to my heart. A book that genuinely draws you in and compels you at a second hand store or the local library. And a page estimate. I would argue that that&apos;s all I truly need to make a decision to read something.
           </p>
           <p className="text-base leading-relaxed text-[#5C613E]">
-            And from there it&apos;s simply a question of discernment: <i>Do I commit to reading this now? After the book I&apos;m currently reading? Or sometime shortly thereafter?</i>
+            And from there it&apos;s simply a question of listening to our bodily discernment: <i>Do I commit to reading this now? After the book I&apos;m currently reading? Or sometime shortly thereafter?</i>
           </p>
           <p className="text-base leading-relaxed text-[#5C613E]">
-            All while also having a clear sense of where our reading journey is headed. The dense masterpieces we want to cultivate momentum towards. Our reading life&apos;s North Star.
+            All while also having a clear sense of where my reading journey is headed. The dense masterpieces I want to cultivate momentum towards. My reading life&apos;s North Star.
           </p>
           <p className="text-base leading-relaxed">
             Built with love and care.<br />
@@ -59,7 +59,20 @@ export default function HelpPage() {
             Found on your Profile, the Horizon is a curated queue of up to five masterpieces. These are not passing curiosities; they are the dense, meaningful books you are actively cultivating momentum towards.
           </p>
           <p>
-            By capping this at five slots, we prioritize intention over accumulation. When a slot empties, it feels more substantial, like an event. It becomes an opportunity to thoughtfully select your next great undertaking.
+            By capping this at five slots, I prioritize intention over accumulation. When a slot empties, it feels more substantial, like an event. It becomes an opportunity to thoughtfully select your next great undertaking.
+          </p>
+        </section>
+
+        {/* THE PUBLIC PROFILE */}
+        <section>
+          <h2 className="font-sans text-xs font-bold tracking-widest uppercase text-[#5C613E] mb-4">
+            Your Public Profile
+          </h2>
+          <p className="mb-4">
+            Your profile lives at <i>/u/username</i>. Anyone with that link can open it, including a visitor who is not signed in. They see your header, Currently Reading, Taste &amp; Lineage, and Horizon, without page numbers or progress.
+          </p>
+          <p>
+            You still edit at <i>/profile</i>. Visiting your own public link stays a quiet, read-only look at that same corner.
           </p>
         </section>
 
@@ -118,7 +131,7 @@ export default function HelpPage() {
             Books exist in context with where you are in life. Every time you read a work, a distinct <i>Reading Journey</i> is recorded. You can re-read a cherished book years later, preserving each read-through on a personal timeline.
           </p>
           <p>
-            When you turn the last page, Florilegium prompts you to capture your <i>raw thoughts</i>—the immediate, unpolished feelings you have upon turning the last page, completely separate from your overarching polished review.
+            When you turn the last page, Florilegium prompts you to capture your <i>raw thoughts</i>. These are the immediate, unpolished feelings you have after you finish, completely separate from your overarching polished review.
           </p>
         </section>
 
