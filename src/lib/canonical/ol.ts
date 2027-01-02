@@ -6,6 +6,9 @@ const BASE_URL = 'https://openlibrary.org';
 const OL_ID = /^OL\d+[WM]$/i;
 const MAX_WORK_REDIRECTS = 5;
 const olWorkIdCache = new Map<string, string>();
+const olEditionIdsCache = new Map<string, string[]>();
+const EDITION_ID_PAGE_SIZE = 100;
+const EDITION_ID_PAGE_CAP = 50;
 
 function headers() {
   return {
@@ -90,6 +93,46 @@ export async function resolveOlWorkId(identifier: string): Promise<string> {
     olWorkIdCache.set(identifier, resolved);
   }
   return resolved;
+}
+
+// All Open Library edition id:s for one work, including coverless printings.
+// The already-on-shelf check needs the full list; the Edition Switcher fetch drops editions without covers.
+export async function listEditionIdsForOlWork(olWorkId: string): Promise<string[]> {
+  const cached = olEditionIdsCache.get(olWorkId);
+  if (cached) return cached;
+
+  const editionIds: string[] = [];
+  let offset = 0;
+
+  for (let page = 0; page < EDITION_ID_PAGE_CAP; page += 1) {
+    const params = new URLSearchParams({
+      limit: String(EDITION_ID_PAGE_SIZE),
+      offset: String(offset),
+    });
+    const res = await fetchWithRetry(
+      `${BASE_URL}/works/${olWorkId}/editions.json?${params.toString()}`,
+      {
+        headers: headers(),
+        next: { revalidate: 3600 },
+      }
+    );
+    if (!res.ok) {
+      throw new Error(`Open Library API returned status: ${res.status}`);
+    }
+
+    const data = await res.json();
+    const entries = Array.isArray(data.entries) ? data.entries : [];
+    for (const edition of entries) {
+      const editionId = typeof edition?.key === 'string' ? edition.key.split('/').pop() : null;
+      if (editionId) editionIds.push(editionId);
+    }
+
+    if (entries.length < EDITION_ID_PAGE_SIZE) break;
+    offset += EDITION_ID_PAGE_SIZE;
+  }
+
+  olEditionIdsCache.set(olWorkId, editionIds);
+  return editionIds;
 }
 
 type SearchDoc = {
