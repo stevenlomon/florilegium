@@ -2,11 +2,12 @@
 
 import { useState } from 'react';
 import { SUMMARY_CHARACTER_LIMIT as CHARACTER_LIMIT } from '@/lib/constants';
+import { cleanBookSummary, hasDisplayableSummary } from '@/lib/bookSummary';
 
 export default function ExpandableSummary({ text }: { text: string | null }) {
   const [isExpanded, setIsExpanded] = useState(false);
 
-  if (!text) {
+  if (!hasDisplayableSummary(text)) {
     return (
       <p className="font-serif text-[#2C302E] leading-relaxed">
         No summary available for this work.
@@ -14,17 +15,7 @@ export default function ExpandableSummary({ text }: { text: string | null }) {
     );
   }
 
-  const cleanedText = text
-    .replace(/<\/p>\s*<p[^>]*>/gi, '\n\n')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<[^>]*>/g, '')
-    .replace(/^\\+/, '')
-    .replace(/\(\[source\]\([^)]*\)\)/gi, '')
-    .replace(/\(\[source\]\[[^\]]*\]\)/gi, '')
-    .replace(/([.!?])([A-Z])/g, '$1 $2')
-    .replace(/\n---[\s\S]*$/, '')
-    .replace(/^"([\s\S]*)"[-\s]*$/, '$1')
-    .trim();
+  const cleanedText = cleanBookSummary(text ?? '');
 
   const needsExpansion = cleanedText.length > CHARACTER_LIMIT;
   
