@@ -1,5 +1,6 @@
 import {
   PUBLIC_PROFILE_COLUMNS,
+  canViewFriendList,
   isBookshelfPubliclyViewable,
   isBookshelfVisibility,
   publicBookshelfPath,
@@ -69,6 +70,34 @@ describe('toPublicProfile', () => {
   test('returns null when the row is missing a username', () => {
     expect(toPublicProfile({ id: 'user-1' })).toBeNull();
     expect(toPublicProfile(null)).toBeNull();
+  });
+});
+
+describe('canViewFriendList', () => {
+  test('opens the list only for an accepted friend viewing the other profile', () => {
+    expect(canViewFriendList({
+      viewerId: 'friend-1',
+      ownerId: 'owner-1',
+      areFriends: true,
+    })).toBe(true);
+  });
+
+  test('hides the list from logged-out visitors, strangers, and the owner', () => {
+    expect(canViewFriendList({
+      viewerId: null,
+      ownerId: 'owner-1',
+      areFriends: false,
+    })).toBe(false);
+    expect(canViewFriendList({
+      viewerId: 'stranger-1',
+      ownerId: 'owner-1',
+      areFriends: false,
+    })).toBe(false);
+    expect(canViewFriendList({
+      viewerId: 'owner-1',
+      ownerId: 'owner-1',
+      areFriends: false,
+    })).toBe(false);
   });
 });
 
