@@ -13,7 +13,7 @@ export default function PrivacyPage() {
         </p>
       </header>
 
-      <article className="max-w-3xl space-y-10 text-[#2C302E] font-serif leading-relaxed">
+      <article className="max-w-[89ch] space-y-10 text-[#2C302E] font-serif leading-relaxed">
 
         <section>
           <h2 className="font-sans text-xs font-bold tracking-widest uppercase text-[#5C613E] mb-4">
