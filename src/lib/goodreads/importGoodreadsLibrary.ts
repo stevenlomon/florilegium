@@ -22,7 +22,7 @@
 import { pool } from '@/lib/db';
 import { formatAuthors } from '@/lib/formatAuthor';
 import { ensureCanonicalForIdentifier } from '@/lib/canonical/cluster';
-import { listMembers } from '@/lib/db/canonical';
+import { findExistingShelfItemByIdentifier } from '@/lib/db/bookshelf';
 import type { Book } from '@/lib/types';
 import { parseGoodreadsCsv, type ParsedGoodreadsRow } from './parseGoodreadsCsv';
 import { getBookById } from '@/lib/api';
@@ -102,27 +102,8 @@ async function findExistingShelfItem(userId: string, bookId: number, externalId:
   }
 
   try {
-    const canonical = await ensureCanonicalForIdentifier(externalId);
-    if (!canonical) return null;
-
-    const members = await listMembers(canonical.id);
-    const memberIds = members.map((member) => member.ol_work_id);
-    const existing = await pool.query(
-      `
-        SELECT bi.id
-        FROM "Bookshelf_Item" bi
-        JOIN "Book" b ON bi.book_id = b.id
-        WHERE bi.user_id = $1
-          AND (
-            bi.canonical_work_id = $2
-            OR b.external_id = ANY($3::text[])
-          )
-        LIMIT 1
-      `,
-      [userId, canonical.id, memberIds],
-    );
-
-    return (existing.rowCount ?? 0) > 0 ? existing.rows[0].id as string : null;
+    const existing = await findExistingShelfItemByIdentifier(userId, externalId);
+    return existing?.id ?? null;
   } catch (clusterError) {
     console.warn('[goodreads] clustering skipped while checking duplicates:', clusterError);
     return null;

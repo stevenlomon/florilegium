@@ -202,52 +202,126 @@ export async function getPublicBookshelfByUsername(
   };
 }
 
+export type ExistingShelfItem = {
+  id: string;
+  book_id: number;
+  status_id: number;
+};
+
+type ShelfIdentityRow = ExistingShelfItem & {
+  canonical_work_id: string | null;
+  external_id: string | null;
+};
+
+function uniqueIds(ids: Array<string | null | undefined>): string[] {
+  return [...new Set(ids.filter((id): id is string => Boolean(id)))];
+}
+
+function isOlWorkId(id: string): boolean {
+  return id.toUpperCase().endsWith('W');
+}
+
+// This is pure data cleaning and plumbing. A robotic tasks for the robots haha
+// Grok's summary: one shelf row can be stored as a work id, a sibling work id, or an edition id.
+// Search and the detail page now open the work, so this lookup has to treat those as the same book.
+export async function findExistingShelfItemByIdentifier(
+  userId: string,
+  identifier: string
+): Promise<ExistingShelfItem | null> {
+  const shelfRows = await pool.query({
+    text: `
+      SELECT
+        bi.id,
+        bi.book_id,
+        bi.status_id,
+        bi.canonical_work_id,
+        b.external_id
+      FROM "Bookshelf_Item" bi
+      JOIN "Book" b ON bi.book_id = b.id
+      WHERE bi.user_id = $1
+    `,
+    values: [userId],
+  });
+
+  const rows = shelfRows.rows as ShelfIdentityRow[];
+  if (rows.length === 0) return null;
+
+  const exact = rows.find((row) => row.external_id === identifier);
+  if (exact) {
+    return { id: exact.id, book_id: exact.book_id, status_id: exact.status_id };
+  }
+
+  const { isOlIdentifier, listEditionIdsForOlWork, mapPool, resolveOlWorkId } = await import('@/lib/canonical/ol');
+  const { findExistingCanonicalForIdentifier } = await import('@/lib/canonical/cluster');
+  const { listMembers } = await import('@/lib/db/canonical');
+  const { shelfRowMatchesBookIdentity } = await import('@/lib/canonical/shelf-identity');
+  const { MEMBER_FETCH_CONCURRENCY } = await import('@/lib/constants');
+
+  let workId = identifier;
+  if (isOlIdentifier(identifier)) {
+    try {
+      workId = await resolveOlWorkId(identifier);
+    } catch (error) {
+      console.warn(`[canonical] could not resolve ${identifier} to a work:`, error);
+    }
+  }
+
+  let canonicalId: string | null = null;
+  let memberIds: string[] = [];
+  try {
+    const canonical = await findExistingCanonicalForIdentifier(identifier)
+      ?? (workId !== identifier ? await findExistingCanonicalForIdentifier(workId) : null);
+    if (canonical) {
+      canonicalId = canonical.id;
+      const members = await listMembers(canonical.id);
+      memberIds = members.map((member) => member.ol_work_id);
+    }
+  } catch (error) {
+    console.warn('[canonical] already-on-shelf lookup skipped:', error);
+  }
+
+  const workIds = uniqueIds([
+    workId,
+    isOlWorkId(identifier) ? identifier : null,
+    ...memberIds.filter(isOlWorkId),
+  ]);
+  const editionIds = uniqueIds(memberIds.filter((id) => id.toUpperCase().endsWith('M')));
+
+  try {
+    const editionLists = await mapPool(workIds, MEMBER_FETCH_CONCURRENCY, async (memberWorkId) => {
+      try {
+        return await listEditionIdsForOlWork(memberWorkId);
+      } catch (error) {
+        console.warn(`[canonical] could not list editions for ${memberWorkId}:`, error);
+        return [] as string[];
+      }
+    });
+    editionIds.push(...editionLists.flat());
+  } catch (error) {
+    console.warn('[canonical] edition identity lookup skipped:', error);
+  }
+
+  const match = rows.find((row) => shelfRowMatchesBookIdentity(
+    { canonicalWorkId: row.canonical_work_id, externalId: row.external_id },
+    {
+      identifier,
+      workIds,
+      editionIds: uniqueIds(editionIds),
+      canonicalId,
+    }
+  ));
+
+  return match ? { id: match.id, book_id: match.book_id, status_id: match.status_id } : null;
+}
+
 // Will be used to ensure that the "Add to Bookshelf" button acts as intended: If it's not already in our bookshelf, show "Add to
 // Bookshelf", if it *is*; show "Resting in Bookshelf"
 export async function checkBookInBookshelf(externalId: string): Promise<boolean> {
   const user = await getCurrentUser();
   if (!user) return false;
 
-  const exact = await pool.query({
-    text: `
-      SELECT 1 
-      FROM "Bookshelf_Item" bi 
-      JOIN "Book" b ON bi.book_id = b.id 
-      WHERE bi.user_id = $1 AND b.external_id = $2
-    `,
-    values: [user.id, externalId]
-  });
-  if (exact.rowCount !== null && exact.rowCount > 0) return true;
-
-  try {
-    const { findExistingCanonicalForIdentifier } = await import('@/lib/canonical/cluster');
-    const { listMembers } = await import('@/lib/db/canonical');
-    const canonical = await findExistingCanonicalForIdentifier(externalId);
-    if (!canonical) return false;
-
-    const members = await listMembers(canonical.id);
-    const memberIds = members.map((member) => member.ol_work_id);
-    // Same sibling rule as shelfRowMatchesCanonicalSibling: canonical_work_id, or a member Open Library id.
-    const sibling = await pool.query({
-      text: `
-        SELECT 1
-        FROM "Bookshelf_Item" bi
-        JOIN "Book" b ON bi.book_id = b.id
-        WHERE bi.user_id = $1
-          AND (
-            bi.canonical_work_id = $2
-            OR b.external_id = ANY($3::text[])
-          )
-        LIMIT 1
-      `,
-      values: [user.id, canonical.id, memberIds],
-    });
-    if (sibling.rowCount !== null && sibling.rowCount > 0) return true;
-  } catch (error) {
-    console.warn('[canonical] already-on-shelf lookup skipped:', error);
-  }
-
-  return false;
+  const existing = await findExistingShelfItemByIdentifier(user.id, externalId);
+  return Boolean(existing);
 };
 
 // Simple function to fetch page count estimate and exact count from the database

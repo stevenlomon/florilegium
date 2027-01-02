@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
+import { findExistingShelfItemByIdentifier } from '@/lib/db/bookshelf';
 
 // GET endpoint to fetch a user's entire bookshelf
 export async function GET() {
@@ -74,44 +75,28 @@ export async function POST(req: Request) {
     // We now expect that this can contain horizon_slot but also need to be prepared that it might be undefined!
     const { book_id, status_id, horizon_slot = null } = body; // horizon_slot defaults to null
 
+    const bookRes = await pool.query(
+      `SELECT external_id FROM "Book" WHERE id = $1`,
+      [book_id]
+    );
+    const externalId = bookRes.rows[0]?.external_id as string | undefined;
+
+    if (externalId) {
+      const existing = await findExistingShelfItemByIdentifier(user.id, externalId);
+      if (existing) {
+        return NextResponse.json({
+          success: "ok",
+          data: { id: existing.id, user_id: user.id, book_id: existing.book_id, status_id: existing.status_id }
+        });
+      }
+    }
+
     let canonicalWorkId: string | null = null;
     try {
-      const bookRes = await pool.query(
-        `SELECT external_id FROM "Book" WHERE id = $1`,
-        [book_id]
-      );
-      const externalId = bookRes.rows[0]?.external_id as string | undefined;
       if (externalId) {
         const { ensureCanonicalForIdentifier } = await import('@/lib/canonical/cluster');
-        const { listMembers } = await import('@/lib/db/canonical');
         const canonical = await ensureCanonicalForIdentifier(externalId);
-        if (canonical) {
-          canonicalWorkId = canonical.id;
-          const members = await listMembers(canonical.id);
-          const memberIds = members.map((member) => member.ol_work_id);
-          const existing = await pool.query(
-            `
-              SELECT bi.id, bi.book_id, bi.status_id
-              FROM "Bookshelf_Item" bi
-              JOIN "Book" b ON bi.book_id = b.id
-              WHERE bi.user_id = $1
-                AND (
-                  bi.canonical_work_id = $2
-                  OR b.external_id = ANY($3::text[])
-                )
-              LIMIT 1
-            `,
-            [user.id, canonical.id, memberIds]
-          );
-
-          if (existing.rowCount !== null && existing.rowCount > 0) {
-            const row = existing.rows[0];
-            return NextResponse.json({
-              success: "ok",
-              data: { id: row.id, user_id: user.id, book_id: row.book_id, status_id: row.status_id }
-            });
-          }
-        }
+        canonicalWorkId = canonical?.id ?? null;
       }
     } catch (clusterError) {
       console.warn("[canonical] add-to-bookshelf clustering skipped:", clusterError);
